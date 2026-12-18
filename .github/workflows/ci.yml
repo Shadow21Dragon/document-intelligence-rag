@@ -1,0 +1,22 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install (offline defaults — no API keys needed)
+        run: pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check src tests scripts
+      - name: Format check
+        run: ruff format --check src tests scripts
+      - name: Tests
+        run: pytest -q
+      - name: Retrieval evaluation smoke test
+        run: |
+          python scripts/make_sample_pdf.py examples/aurora-thermostat-manual.pdf
+          python scripts/evaluate.py --pdf examples/aurora-thermostat-manual.pdf

@@ -1,0 +1,13 @@
+services:
+  rag:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Set LLM_API_KEY in a local .env (never commit it) to enable a remote LLM.
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_BASE_URL=${LLM_BASE_URL:-https://api.openai.com/v1}
+      - LLM_MODEL=${LLM_MODEL:-gpt-4o-mini}
+      - EMBEDDING_BACKEND=${EMBEDDING_BACKEND:-tfidf}
+    volumes:
+      - ./data:/app/data

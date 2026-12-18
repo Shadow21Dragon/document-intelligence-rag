@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Document Intelligence RAG</title>
+<style>
+ body{font-family:system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem}
+ .card{border:1px solid #ddd;border-radius:10px;padding:1rem;margin:1rem 0}
+ textarea,input[type=text]{width:100%;box-sizing:border-box;padding:.5rem}
+ button{padding:.5rem 1rem;margin-top:.5rem}
+ .cite{font-size:.85em;color:#444;background:#f4f6ff;border-radius:6px;padding:.4rem .6rem;margin:.25rem 0}
+ .warn{color:#b00;font-size:.9em}
+ .err{color:#b00;white-space:pre-wrap}
+</style></head>
+<body>
+<h1>Document Intelligence — PDF Q&amp;A (RAG)</h1>
+<p>Upload a text-based PDF, then ask questions. Answers come with page citations.
+Scanned-image PDFs need OCR first (see README).</p>
+
+<div class="card">
+ <h2>1. Upload PDF</h2>
+ <input type="file" id="file" accept="application/pdf">
+ <button id="uploadBtn">Upload &amp; index</button>
+ <p id="uploadStatus"></p>
+</div>
+
+<div class="card">
+ <h2>2. Ask</h2>
+ <textarea id="question" rows="3" placeholder="e.g. What warranty does the product include?"></textarea>
+ <button id="askBtn">Ask</button>
+ <div id="answerBox"></div>
+</div>
+
+<script>
+const sessionId = "ui-" + Math.random().toString(36).slice(2, 10);
+let documentId = null;
+const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+document.getElementById("uploadBtn").onclick = async () => {
+  const f = document.getElementById("file").files[0];
+  const status = document.getElementById("uploadStatus");
+  if (!f) { status.textContent = "Choose a PDF first."; return; }
+  const fd = new FormData(); fd.append("file", f);
+  status.textContent = "Uploading & indexing…";
+  try {
+    const r = await fetch("/documents/upload", {method: "POST", body: fd});
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || JSON.stringify(data));
+    documentId = data.document_id;
+    status.innerHTML = `Indexed <b>${esc(data.filename)}</b>: ${data.pages} pages, ${data.chunks} chunks. Doc ID <code>${data.document_id}</code>` +
+      (data.injection_warnings.length ? `<br><span class="warn">${data.injection_warnings.length} injection warning(s) in document.</span>` : "");
+  } catch (e) { status.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+};
+
+document.getElementById("askBtn").onclick = async () => {
+  const box = document.getElementById("answerBox");
+  if (!documentId) { box.innerHTML = '<p class="err">Upload a PDF first.</p>'; return; }
+  const q = document.getElementById("question").value.trim();
+  if (!q) return;
+  box.textContent = "Thinking…";
+  try {
+    const r = await fetch("/ask", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({document_id: documentId, question: q, session_id: sessionId})});
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || JSON.stringify(data));
+    box.innerHTML = `<h3>Answer</h3><p>${esc(data.answer)}</p><h4>Sources</h4>` +
+      data.citations.map(c => `<div class="cite">Page ${c.page} · score ${c.score} · ${esc(c.snippet)}…</div>`).join("") +
+      data.injection_warnings.map(w => `<p class="warn">⚠ ${esc(w)}</p>`).join("");
+  } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+};
+</script>
+</body></html>
