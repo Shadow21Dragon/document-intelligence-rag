@@ -1,0 +1,9 @@
+[
+  {"id": "exact", "doc": "contract-a.pdf", "page": 2, "quote": "Liability is capped at USD 100,000.", "expected_status": "exact"},
+  {"id": "normalized", "doc": "contract-a.pdf", "page": 2, "quote": "Liability  is   capped at USD 100,000.", "expected_status": "normalized"},
+  {"id": "wrong-page", "doc": "contract-a.pdf", "page": 1, "quote": "Liability is capped at USD 100,000.", "expected_status": "wrong_page", "expected_correct_page": 2},
+  {"id": "altered-amount", "doc": "contract-a.pdf", "page": 2, "quote": "Liability is capped at USD 999,999.", "expected_status": "partial_match"},
+  {"id": "fabricated", "doc": "contract-a.pdf", "page": 1, "quote": "The supplier shall deliver a purple elephant by bicycle.", "expected_status": "not_found"},
+  {"id": "wrong-document", "doc": "contract-b.pdf", "page": 2, "quote": "Liability is capped at USD 100,000.", "expected_status": "not_found"},
+  {"id": "unknown-document", "doc": "0123456789abcdef", "page": 1, "quote": "Anything at all.", "expected_status": "unknown_doc"}
+]

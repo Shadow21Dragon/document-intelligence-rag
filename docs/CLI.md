@@ -8,7 +8,7 @@ over SQLite FTS5 — it is not semantic search: paraphrases sharing no
 vocabulary with the documents will miss unless the calling agent also
 supplies synonym queries (repeat `--query` 2–4 times; results fuse by
 reciprocal-rank). This step ships `doctor`, `ingest`, `list`,
-`remove`, `purge`, `search`, `passage`.
+`remove`, `purge`, `search`, `passage`, `compare`, `verify`.
 
 ## Installation
 
@@ -159,6 +159,46 @@ document is `UNKNOWN_DOC` (exit 3).
 docint --workspace ./.docint passage --doc 1a628c873da4a001 --pages 1-3
 ```
 
+### `compare --docs ID,ID [--query Q ...] [--top-k N]`
+
+Aligns the same BM25 search independently against each of two or more
+documents (exact page references preserved) and extracts numeric
+facts (amounts, percentages, durations, dates) from the retrieved
+passages only:
+
+- `differing_values` — a fact type's values differ across documents.
+  This is a **candidate** disagreement for the agent to judge in
+  context, **not a proven contradiction**.
+- `shared_values` — an identical fact value appears in ≥2 documents.
+- `insufficient_evidence` — some document returned no relevant
+  passage. Absence is reported as missing evidence, never invented
+  as a contradiction.
+- `retrieved_no_shared_facts` — passages on both sides, no comparable
+  numeric facts.
+
+```bash
+docint --workspace ./.docint compare --docs aaaa0000aaaa0000,bbbb1111bbbb1111 \
+  --query "payment terms net days invoice"
+```
+
+### `verify --input FILE`
+
+Strictly verifies verbatim citations. Input JSON:
+`{"claims": [{"doc": "<id-or-name>", "page": 2, "quote": "..."}]}`
+(a bare array is also accepted). Per claim the status is `exact`,
+`normalized` (NFKC/whitespace/punctuation-normalised substring —
+reported distinctly), `wrong_page` (fails, with `correct_page`),
+`partial_match` (altered quotation, ≥80% token containment — fails),
+`not_found` (fabricated or wrong document — fails), `unknown_doc`,
+or `invalid_claim`. Only `exact`/`normalized` count as verified;
+exit 0 iff every claim verifies, else exit 3 with
+`CITATION_UNVERIFIED` and all per-claim results in `data`. Malformed
+JSON/shape is exit 2 and is detected before the workspace is opened.
+
+```bash
+docint --workspace ./.docint verify --input claims.json
+```
+
 ## Evaluation
 
 `eval/evaluate_search.py` builds a deterministic 3-document corpus,
@@ -175,6 +215,13 @@ Current M2 baseline @k=5: answerable recall@k 0.875 / MRR 0.875
 the lexical limit), negative abstention 3/4 (the "colour" trap
 grades `partial` with the unmatched term named). Read these as
 lexical-retrieval numbers, not answer correctness.
+
+`eval/evaluate_compare_verify.py` scores the M2 compare/verify cases
+(`eval/verify_cases.json`, `eval/compare_cases.json`): verification
+status accuracy 7/7 and comparison-status accuracy 4/4 on the
+designed synthetic cases (exact, normalized, wrong-page,
+altered-amount, fabricated, wrong-document, unknown-document;
+differing/insufficient/no-shared-facts comparisons).
 
 ## Examples (session)
 

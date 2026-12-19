@@ -1,0 +1,6 @@
+[
+  {"id": "payment-differ", "docs": ["contract-a.pdf", "contract-b.pdf"], "queries": ["payment terms net days invoice"], "expected_status": "differing_values", "expected_diff_types": ["duration"]},
+  {"id": "termination-differ", "docs": ["contract-a.pdf", "contract-b.pdf"], "queries": ["terminate written notice"], "expected_status": "differing_values", "expected_diff_types": ["duration"]},
+  {"id": "warranty-insufficient", "docs": ["manual.pdf", "contract-a.pdf"], "queries": ["warranty defects"], "expected_status": "insufficient_evidence"},
+  {"id": "days-no-shared-facts", "docs": ["manual.pdf", "contract-a.pdf"], "queries": ["days"], "expected_status": "retrieved_no_shared_facts"}
+]

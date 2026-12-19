@@ -1,5 +1,5 @@
-"""Stateless JSON CLI (M1 step 4, M2 search): doctor / ingest / list /
-remove / purge / search / passage.
+"""Stateless JSON CLI (M1 step 4, M2): doctor / ingest / list /
+remove / purge / search / passage / compare / verify.
 
 Contract
 --------
@@ -29,15 +29,24 @@ import json
 import sys
 import time
 
+from .compare import compare_documents
 from .doctor import run_doctor
 from .errors import DocintError, ErrorCode
 from .ingest import ingest_paths
-from .safety import Limits, resolve_workspace, validate_collection, validate_doc_id
+from .safety import (
+    Limits,
+    resolve_input_file,
+    resolve_workspace,
+    validate_collection,
+    validate_doc_id,
+)
 from .search import get_passage, parse_page_spec, search_documents
 from .store import Workspace
+from .verify import verify_citations
 
 SCHEMA = "docint/1"
-COMMANDS = ("doctor", "ingest", "list", "remove", "purge", "search", "passage")
+COMMANDS = ("doctor", "ingest", "list", "remove", "purge", "search", "passage", "compare", "verify")
+_VERIFY_INPUT_MAX_BYTES = 5 * 1024 * 1024
 
 
 def _envelope(command: str, *, ok: bool, data=None, error=None, elapsed_ms: int = 0) -> dict:
@@ -134,6 +143,21 @@ def _build_parser() -> argparse.ArgumentParser:
     passage.add_argument("--doc", required=True, metavar="DOC_ID")
     passage.add_argument("--pages", required=True, metavar="SPEC", help="e.g. 1-3,5")
     passage.add_argument("--max-chars", type=int, default=12000, metavar="N")
+
+    compare = add("compare", help="align BM25 retrieval and numeric facts across documents")
+    compare.add_argument(
+        "--docs", required=True, metavar="ID,ID", help="comma-separated document IDs (2+)"
+    )
+    compare.add_argument("--query", action="append", required=True, metavar="Q")
+    compare.add_argument("--top-k", type=int, default=3, metavar="N", help="passages per document")
+
+    verify = add("verify", help="strictly verify verbatim citations from a JSON file")
+    verify.add_argument(
+        "--input",
+        required=True,
+        metavar="FILE",
+        help='JSON file: {"claims": [{"doc": id-or-name, "page": N, "quote": "..."}]}',
+    )
     return parser
 
 
@@ -251,6 +275,63 @@ def _cmd_passage(args):
     return 0, data, None, True
 
 
+def _parse_doc_list(raw: str) -> list[str]:
+    doc_ids = [part.strip() for part in raw.split(",") if part.strip()]
+    validated = [validate_doc_id(doc_id) for doc_id in doc_ids]
+    distinct = list(dict.fromkeys(validated))
+    if len(distinct) < 2:
+        raise DocintError(
+            ErrorCode.INVALID_ARGUMENT, "at least two distinct document IDs are required."
+        )
+    return distinct
+
+
+def _cmd_compare(args):
+    if not 1 <= args.top_k <= 10:
+        raise DocintError(ErrorCode.INVALID_ARGUMENT, "top-k must be between 1 and 10.")
+    doc_ids = _parse_doc_list(args.docs)
+    with _open_workspace(args) as ws:
+        data = compare_documents(ws, doc_ids, list(args.query), top_k_per_doc=args.top_k)
+    return 0, data, None, True
+
+
+def _cmd_verify(args):
+    # Parse and shape-check the input file BEFORE opening the workspace,
+    # so malformed JSON has no side effects.
+    resolved = resolve_input_file(args.input)
+    raw = resolved.read_bytes()
+    if len(raw) > _VERIFY_INPUT_MAX_BYTES:
+        raise DocintError(ErrorCode.INVALID_ARGUMENT, "verify input file exceeds the 5 MB limit.")
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        raise DocintError(
+            ErrorCode.INVALID_ARGUMENT,
+            "verify input is not valid JSON.",
+            hint='Expected {"claims": [...]}.',
+        ) from None
+    if isinstance(payload, dict) and "claims" in payload:
+        claims = payload["claims"]
+    elif isinstance(payload, list):
+        claims = payload
+    else:
+        raise DocintError(
+            ErrorCode.INVALID_ARGUMENT,
+            "verify input must be an object with a 'claims' array (or a bare array).",
+        )
+    with _open_workspace(args) as ws:
+        data = verify_citations(ws, claims)
+    summary = data["summary"]
+    if summary["all_verified"]:
+        return 0, data, None, True
+    error = {
+        "code": "CITATION_UNVERIFIED",
+        "message": f"{summary['unverified']} of {summary['total']} citation(s) unverified.",
+        "retryable": False,
+    }
+    return 3, data, error, False
+
+
 _HANDLERS = {
     "doctor": _cmd_doctor,
     "ingest": _cmd_ingest,
@@ -259,6 +340,8 @@ _HANDLERS = {
     "purge": _cmd_purge,
     "search": _cmd_search,
     "passage": _cmd_passage,
+    "compare": _cmd_compare,
+    "verify": _cmd_verify,
 }
 
 
