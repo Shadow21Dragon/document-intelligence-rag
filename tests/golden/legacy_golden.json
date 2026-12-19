@@ -1,0 +1,187 @@
+{
+  "chunks": {
+    "empty_pages_skipped": {
+      "chunk_words": 250,
+      "chunks": [
+        {
+          "chunk_id": "golden:3:0",
+          "index_on_page": 0,
+          "page": 3,
+          "text": "hello world from page three"
+        }
+      ],
+      "overlap_words": 50,
+      "pages": [
+        "",
+        "  ",
+        "hello world from page three"
+      ]
+    },
+    "exact_fit": {
+      "chunk_words": 40,
+      "chunks": [
+        {
+          "chunk_id": "golden:1:0",
+          "index_on_page": 0,
+          "page": 1,
+          "text": "w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39"
+        }
+      ],
+      "overlap_words": 10,
+      "pages": [
+        "w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39"
+      ]
+    },
+    "exact_multiple": {
+      "chunk_words": 40,
+      "chunks": [
+        {
+          "chunk_id": "golden:1:0",
+          "index_on_page": 0,
+          "page": 1,
+          "text": "w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39"
+        },
+        {
+          "chunk_id": "golden:1:1",
+          "index_on_page": 1,
+          "page": 1,
+          "text": "w30 w31 w32 w33 w34 w35 w36 w37 w38 w39 w40 w41 w42 w43 w44 w45 w46 w47 w48 w49 w50 w51 w52 w53 w54 w55 w56 w57 w58 w59 w60 w61 w62 w63 w64 w65 w66 w67 w68 w69"
+        },
+        {
+          "chunk_id": "golden:1:2",
+          "index_on_page": 2,
+          "page": 1,
+          "text": "w60 w61 w62 w63 w64 w65 w66 w67 w68 w69 w70 w71 w72 w73 w74 w75 w76 w77 w78 w79"
+        }
+      ],
+      "overlap_words": 10,
+      "pages": [
+        "w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39 w40 w41 w42 w43 w44 w45 w46 w47 w48 w49 w50 w51 w52 w53 w54 w55 w56 w57 w58 w59 w60 w61 w62 w63 w64 w65 w66 w67 w68 w69 w70 w71 w72 w73 w74 w75 w76 w77 w78 w79"
+      ]
+    },
+    "overlap_page_isolation": {
+      "chunk_words": 40,
+      "chunks": [
+        {
+          "chunk_id": "golden:1:0",
+          "index_on_page": 0,
+          "page": 1,
+          "text": "w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39"
+        },
+        {
+          "chunk_id": "golden:1:1",
+          "index_on_page": 1,
+          "page": 1,
+          "text": "w30 w31 w32 w33 w34 w35 w36 w37 w38 w39 w40 w41 w42 w43 w44 w45 w46 w47 w48 w49 w50 w51 w52 w53 w54 w55 w56 w57 w58 w59 w60 w61 w62 w63 w64 w65 w66 w67 w68 w69"
+        },
+        {
+          "chunk_id": "golden:1:2",
+          "index_on_page": 2,
+          "page": 1,
+          "text": "w60 w61 w62 w63 w64 w65 w66 w67 w68 w69 w70 w71 w72 w73 w74 w75 w76 w77 w78 w79 w80 w81 w82 w83 w84 w85 w86 w87 w88 w89 w90 w91 w92 w93 w94 w95 w96 w97 w98 w99"
+        },
+        {
+          "chunk_id": "golden:2:0",
+          "index_on_page": 0,
+          "page": 2,
+          "text": "x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 x15 x16 x17 x18 x19 x20 x21 x22 x23 x24 x25 x26 x27 x28 x29"
+        }
+      ],
+      "overlap_words": 10,
+      "pages": [
+        "w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39 w40 w41 w42 w43 w44 w45 w46 w47 w48 w49 w50 w51 w52 w53 w54 w55 w56 w57 w58 w59 w60 w61 w62 w63 w64 w65 w66 w67 w68 w69 w70 w71 w72 w73 w74 w75 w76 w77 w78 w79 w80 w81 w82 w83 w84 w85 w86 w87 w88 w89 w90 w91 w92 w93 w94 w95 w96 w97 w98 w99",
+        "x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 x15 x16 x17 x18 x19 x20 x21 x22 x23 x24 x25 x26 x27 x28 x29"
+      ]
+    },
+    "short_page": {
+      "chunk_words": 250,
+      "chunks": [
+        {
+          "chunk_id": "golden:1:0",
+          "index_on_page": 0,
+          "page": 1,
+          "text": "one two three"
+        }
+      ],
+      "overlap_words": 50,
+      "pages": [
+        "one two three"
+      ]
+    },
+    "trailing_sliver": {
+      "chunk_words": 40,
+      "chunks": [
+        {
+          "chunk_id": "golden:1:0",
+          "index_on_page": 0,
+          "page": 1,
+          "text": "w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39"
+        },
+        {
+          "chunk_id": "golden:1:1",
+          "index_on_page": 1,
+          "page": 1,
+          "text": "w30 w31 w32 w33 w34 w35 w36 w37 w38 w39 w40 w41 w42 w43 w44"
+        }
+      ],
+      "overlap_words": 10,
+      "pages": [
+        "w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39 w40 w41 w42 w43 w44"
+      ]
+    },
+    "zero_overlap": {
+      "chunk_words": 10,
+      "chunks": [
+        {
+          "chunk_id": "golden:1:0",
+          "index_on_page": 0,
+          "page": 1,
+          "text": "w0 w1 w2 w3 w4 w5 w6 w7 w8 w9"
+        },
+        {
+          "chunk_id": "golden:1:1",
+          "index_on_page": 1,
+          "page": 1,
+          "text": "w10 w11 w12 w13 w14 w15 w16 w17 w18 w19"
+        },
+        {
+          "chunk_id": "golden:1:2",
+          "index_on_page": 2,
+          "page": 1,
+          "text": "w20 w21 w22 w23 w24"
+        }
+      ],
+      "overlap_words": 0,
+      "pages": [
+        "w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24"
+      ]
+    }
+  },
+  "clean": {
+    "empty_and_blank": {
+      "input": "   \n\n  ",
+      "output": ""
+    },
+    "hyphen_variants": {
+      "input": "mainte-\nnance co-\noperate well-\nknown a-\nb done",
+      "output": "maintenance cooperate wellknown ab done"
+    },
+    "ligature_hyphen_control": {
+      "input": "ﬁnd  mainte-\nnance\u0000 and ﬂourish   with\r\n\r\n\r\nspaces\t here ﬃ ﬅ",
+      "output": "find maintenance and flourish with\r\n\r\n\r\nspaces here ffi st"
+    },
+    "nfkc_fullwidth": {
+      "input": "ｆｉｎｄ １２３ ｶﾀｶﾅ",
+      "output": "find 123 カタカナ"
+    },
+    "plain_sentence": {
+      "input": "The supplier shall deliver goods within thirty days of order.",
+      "output": "The supplier shall deliver goods within thirty days of order."
+    },
+    "whitespace_and_controls": {
+      "input": "\u0001\u0002  hello \u000b\f world  \n\n\n\nnext\t\tpara  ",
+      "output": "hello world \n\nnext para"
+    }
+  },
+  "source": "legacy document_rag.pdf_ingest.clean_text + document_rag.chunking.chunk_pages @ 4528353"
+}
