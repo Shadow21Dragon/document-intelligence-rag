@@ -3,9 +3,12 @@
 Stateless, local-first command-line interface for the Document
 Intelligence Agent. Every invocation prints exactly one JSON envelope
 to **stdout**; diagnostics and human-readable errors go to **stderr**.
-No network calls are made. Retrieval (search) is lexical (BM25 over
-SQLite FTS5) — it is not semantic search — and arrives in a later
-milestone; this step ships `doctor`, `ingest`, `list`, `remove`, `purge`.
+No network calls are made. Retrieval (`search`) is **lexical** BM25
+over SQLite FTS5 — it is not semantic search: paraphrases sharing no
+vocabulary with the documents will miss unless the calling agent also
+supplies synonym queries (repeat `--query` 2–4 times; results fuse by
+reciprocal-rank). This step ships `doctor`, `ingest`, `list`,
+`remove`, `purge`, `search`, `passage`.
 
 ## Installation
 
@@ -123,6 +126,55 @@ workspace is touched.
 
 Deletes every document/page/chunk/collection row from the selected
 workspace (schema kept). Refuses to run without `--all`.
+
+### `search --query Q [--query Q2 ...] [--docs ID,ID] [--top-k N] [--per-doc-max N]`
+
+BM25 lexical search over the shared collection index (deterministic
+ordering: fused rank, then doc/page/chunk). Each result carries
+`doc_id`, `doc_name`, `page`, `page_label`, `chunk_id`, fused `score`,
+raw `bm25`, IDF-weighted term `coverage`, `matched_terms`, chunk
+`text`, and advisory injection `flags`.
+
+The `evidence` block (`none`/`weak`/`partial`/`strong`) is **advisory
+only** — it summarises lexical coverage, terms absent from every
+indexed document (`unmatched_terms`), and top-2 margin. It is not
+proof that a passage answers a question; the calling agent must map
+each cited passage to the part of the question it supports and list
+unsupported parts as gaps. No results is a successful response
+(exit 0) with `evidence.level == "none"`, so the agent can abstain.
+
+```bash
+docint --workspace ./.docint search --query "payment terms net" --query "invoice due days"
+docint --workspace ./.docint search --query "terminate written notice" --top-k 5 --per-doc-max 2
+```
+
+### `passage --doc DOC_ID --pages SPEC [--max-chars N]`
+
+Returns the exact stored page text for one document and page range
+(e.g. `--pages 1-3,5`), for summarisation/extraction workflows.
+Pages beyond the document are reported in `missing_pages`; an unknown
+document is `UNKNOWN_DOC` (exit 3).
+
+```bash
+docint --workspace ./.docint passage --doc 1a628c873da4a001 --pages 1-3
+```
+
+## Evaluation
+
+`eval/evaluate_search.py` builds a deterministic 3-document corpus,
+ingests it into a temporary workspace, and scores search against
+`eval/qa.jsonl` (positives, agent-expanded paraphrases, one
+deliberately unexpanded paraphrase, and negatives):
+
+```bash
+python eval/evaluate_search.py            # JSON report on stdout
+```
+
+Current M2 baseline @k=5: answerable recall@k 0.875 / MRR 0.875
+(positives and expanded paraphrases 1.0; unexpanded paraphrase 0.0 —
+the lexical limit), negative abstention 3/4 (the "colour" trap
+grades `partial` with the unmatched term named). Read these as
+lexical-retrieval numbers, not answer correctness.
 
 ## Examples (session)
 

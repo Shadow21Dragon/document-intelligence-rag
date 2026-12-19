@@ -1,4 +1,5 @@
-"""Stateless JSON CLI (M1 step 4): doctor / ingest / list / remove / purge.
+"""Stateless JSON CLI (M1 step 4, M2 search): doctor / ingest / list /
+remove / purge / search / passage.
 
 Contract
 --------
@@ -32,10 +33,11 @@ from .doctor import run_doctor
 from .errors import DocintError, ErrorCode
 from .ingest import ingest_paths
 from .safety import Limits, resolve_workspace, validate_collection, validate_doc_id
+from .search import get_passage, parse_page_spec, search_documents
 from .store import Workspace
 
 SCHEMA = "docint/1"
-COMMANDS = ("doctor", "ingest", "list", "remove", "purge")
+COMMANDS = ("doctor", "ingest", "list", "remove", "purge", "search", "passage")
 
 
 def _envelope(command: str, *, ok: bool, data=None, error=None, elapsed_ms: int = 0) -> dict:
@@ -113,6 +115,25 @@ def _build_parser() -> argparse.ArgumentParser:
 
     purge = add("purge", help="delete all indexed data from the workspace (requires --all)")
     purge.add_argument("--all", action="store_true", help="confirm deleting every document")
+
+    search = add("search", help="BM25 lexical search over the shared index (not semantic)")
+    search.add_argument(
+        "--query",
+        action="append",
+        required=True,
+        metavar="Q",
+        help="keyword query; repeat for 2-4 agent-expanded queries",
+    )
+    search.add_argument(
+        "--docs", metavar="ID,ID", help="comma-separated document IDs to restrict to"
+    )
+    search.add_argument("--top-k", type=int, default=8, metavar="N")
+    search.add_argument("--per-doc-max", type=int, default=3, metavar="N")
+
+    passage = add("passage", help="fetch exact stored page text for one document")
+    passage.add_argument("--doc", required=True, metavar="DOC_ID")
+    passage.add_argument("--pages", required=True, metavar="SPEC", help="e.g. 1-3,5")
+    passage.add_argument("--max-chars", type=int, default=12000, metavar="N")
     return parser
 
 
@@ -191,12 +212,53 @@ def _cmd_purge(args):
     return 0, data, None, True
 
 
+def _cmd_search(args):
+    validate_collection(args.collection)
+    if not 1 <= args.top_k <= 50:
+        raise DocintError(ErrorCode.INVALID_ARGUMENT, "top_k must be between 1 and 50.")
+    if not 1 <= args.per_doc_max <= 20:
+        raise DocintError(ErrorCode.INVALID_ARGUMENT, "per_doc_max must be between 1 and 20.")
+    doc_ids = None
+    if args.docs:
+        doc_ids = [part.strip() for part in args.docs.split(",") if part.strip()]
+        if not doc_ids:
+            raise DocintError(
+                ErrorCode.INVALID_ARGUMENT, "--docs must list at least one document id."
+            )
+        doc_ids = [validate_doc_id(doc_id) for doc_id in doc_ids]
+    with _open_workspace(args) as ws:
+        if doc_ids:
+            for doc_id in doc_ids:
+                ws.get_document(doc_id)  # UNKNOWN_DOC if any ID is not indexed
+        data = search_documents(
+            ws,
+            list(args.query),
+            collection=args.collection,
+            doc_ids=doc_ids,
+            top_k=args.top_k,
+            per_doc_max=args.per_doc_max,
+        )
+    return 0, data, None, True
+
+
+def _cmd_passage(args):
+    validate_doc_id(args.doc)
+    if args.max_chars < 1:
+        raise DocintError(ErrorCode.INVALID_ARGUMENT, "max-chars must be >= 1.")
+    page_numbers = parse_page_spec(args.pages)
+    with _open_workspace(args) as ws:
+        data = get_passage(ws, args.doc, page_numbers, max_chars=args.max_chars)
+    return 0, data, None, True
+
+
 _HANDLERS = {
     "doctor": _cmd_doctor,
     "ingest": _cmd_ingest,
     "list": _cmd_list,
     "remove": _cmd_remove,
     "purge": _cmd_purge,
+    "search": _cmd_search,
+    "passage": _cmd_passage,
 }
 
 

@@ -337,6 +337,74 @@ class Workspace:
         ).fetchone()
         return int(row[0])
 
+    # -- BM25 lexical search support (M2) ------------------------------------
+    # All filters are bound parameters; the only dynamically built SQL text
+    # is fixed join/clause fragments and "?" placeholder counts.
+
+    def _scope(self, collection, doc_ids):
+        joins = ""
+        clauses: list[str] = []
+        params: list = []
+        if collection is not None:
+            joins += " JOIN document_collections dc ON dc.doc_id = c.doc_id"
+            clauses.append("dc.collection = ?")
+            params.append(collection)
+        if doc_ids:
+            placeholders = ", ".join(["?"] * len(doc_ids))
+            clauses.append("c.doc_id IN (" + placeholders + ")")
+            params.extend(doc_ids)
+        return joins, clauses, params
+
+    def search_fts(self, match_query, limit, collection=None, doc_ids=None):
+        """BM25-ranked chunk hits for a sanitised FTS5 MATCH expression.
+
+        ``bm25(chunks_fts)`` ranks ascending (smaller is a better lexical
+        match); ties break on chunk id so ordering is deterministic.
+        """
+        joins, clauses, params = self._scope(collection, doc_ids)
+        where = " AND ".join(["chunks_fts MATCH ?"] + clauses)
+        sql = (
+            "SELECT c.id AS rowid, c.doc_id AS doc_id, d.name AS doc_name,"
+            " c.chunk_id AS chunk_id, c.page AS page, p.page_label AS page_label,"
+            " c.chunk_index AS chunk_index, c.text AS text, bm25(chunks_fts) AS score"
+            " FROM chunks_fts"
+            " JOIN chunks c ON c.id = chunks_fts.rowid"
+            " JOIN documents d ON d.doc_id = c.doc_id"
+            " JOIN pages p ON p.doc_id = c.doc_id AND p.page = c.page"
+            + joins
+            + " WHERE "
+            + where
+            + " ORDER BY score ASC, c.id ASC LIMIT ?"
+        )
+        rows = self._conn.execute(sql, [match_query, *params, limit]).fetchall()
+        return [dict(row) for row in rows]
+
+    def chunk_total(self, collection=None, doc_ids=None) -> int:
+        joins, clauses, params = self._scope(collection, doc_ids)
+        sql = "SELECT COUNT(*) FROM chunks c" + joins
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        return int(self._conn.execute(sql, params).fetchone()[0])
+
+    def term_df(self, term, collection=None, doc_ids=None) -> int:
+        """Document frequency of one term within the scoped chunks."""
+        joins, clauses, params = self._scope(collection, doc_ids)
+        quoted = '"' + term.replace('"', '""') + '"'
+        where = " AND ".join(["chunks_fts MATCH ?"] + clauses)
+        sql = (
+            "SELECT COUNT(*) FROM chunks_fts"
+            " JOIN chunks c ON c.id = chunks_fts.rowid" + joins + " WHERE " + where
+        )
+        return int(self._conn.execute(sql, [quoted, *params]).fetchone()[0])
+
+    def chunk_matches_term(self, rowid: int, term: str) -> bool:
+        quoted = '"' + term.replace('"', '""') + '"'
+        row = self._conn.execute(
+            "SELECT 1 FROM chunks_fts WHERE rowid = ? AND chunks_fts MATCH ?",
+            (rowid, quoted),
+        ).fetchone()
+        return row is not None
+
     def integrity_report(self) -> dict:
         return {
             "integrity": "ok",

@@ -1,0 +1,12 @@
+{"id": "pay-terms", "kind": "positive", "queries": ["payment terms net days invoice"], "relevant": [{"doc": "contract-a.pdf", "page": 1}, {"doc": "contract-b.pdf", "page": 1}]}
+{"id": "termination", "kind": "positive", "queries": ["terminate written notice"], "relevant": [{"doc": "contract-a.pdf", "page": 2}, {"doc": "contract-b.pdf", "page": 2}]}
+{"id": "liability-cap", "kind": "positive", "queries": ["liability capped"], "relevant": [{"doc": "contract-a.pdf", "page": 2}]}
+{"id": "warranty", "kind": "positive", "queries": ["warranty years defects"], "relevant": [{"doc": "manual.pdf", "page": 1}]}
+{"id": "shipping", "kind": "positive", "queries": ["replacement shipped business days"], "relevant": [{"doc": "manual.pdf", "page": 2}]}
+{"id": "cancelled-expanded", "kind": "paraphrase", "queries": ["contract cancelled", "terminate termination written notice"], "relevant": [{"doc": "contract-a.pdf", "page": 2}, {"doc": "contract-b.pdf", "page": 2}]}
+{"id": "exposure-expanded", "kind": "paraphrase", "queries": ["maximum financial exposure", "liability capped unlimited"], "relevant": [{"doc": "contract-a.pdf", "page": 2}, {"doc": "contract-b.pdf", "page": 2}]}
+{"id": "cancelled-plain", "kind": "paraphrase_unexpanded", "queries": ["when can the contract be cancelled"], "relevant": [{"doc": "contract-a.pdf", "page": 2}, {"doc": "contract-b.pdf", "page": 2}]}
+{"id": "colour", "kind": "negative", "queries": ["colour goods supplier delivers"], "relevant": []}
+{"id": "ceo", "kind": "negative", "queries": ["supplier chief executive officer"], "relevant": []}
+{"id": "governing-law", "kind": "negative", "queries": ["governing law jurisdiction"], "relevant": []}
+{"id": "world-cup", "kind": "negative", "queries": ["who won the 1998 football world cup"], "relevant": []}
