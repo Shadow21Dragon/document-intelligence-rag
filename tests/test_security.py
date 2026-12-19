@@ -45,7 +45,7 @@ FORBIDDEN_MODULES = {
 }
 # subprocess is handled separately (allowlisted in extract.py only).
 ALLOWED_SUBPROCESS_FILE = "extract.py"
-ALLOWED_THIRD_PARTY = {"pypdf"}
+ALLOWED_THIRD_PARTY = {"packaging", "pypdf"}
 FORBIDDEN_CALLS = {"eval", "exec", "compile", "__import__", "input"}
 FORBIDDEN_ATTR_CALLS = {
     "os.system",

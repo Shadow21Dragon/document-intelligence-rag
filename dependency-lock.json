@@ -1,0 +1,35 @@
+{
+  "schema": "document-intelligence-rag/dependency-lock/1",
+  "python": {
+    "supported": ["3.11", "3.12"],
+    "excludes": ["3.10", "3.13+"]
+  },
+  "build_system": ["setuptools>=68"],
+  "runtime": {
+    "requirements": ["packaging>=24", "pypdf>=7.4.1,<8"],
+    "packaging": {
+      "exact": "26.4",
+      "declared_range": "packaging>=24",
+      "platforms": ["any"]
+    },
+    "pypdf": {
+      "exact": "7.4.1",
+      "declared_range": "pypdf>=7.4.1,<8",
+      "platforms": ["win_amd64", "manylinux_x86_64"]
+    },
+    "sqlite": {
+      "require_fts5": true
+    }
+  },
+  "development": {
+    "test": ["pytest>=8", "ruff>=0.5", "reportlab>=4"],
+    "legacy_only": [
+      "fastapi>=0.110", "uvicorn>=0.29", "scikit-learn>=1.4",
+      "faiss-cpu>=1.8", "httpx>=0.27", "python-multipart>=0.0.9",
+      "numpy>=1.26"
+    ],
+    "optional_extras": {
+      "embeddings": ["sentence-transformers>=3"]
+    }
+  }
+}

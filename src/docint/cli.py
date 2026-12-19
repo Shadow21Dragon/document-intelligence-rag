@@ -35,6 +35,7 @@ from .doctor import run_doctor
 from .errors import DocintError, ErrorCode
 from .ingest import ingest_paths
 from .report import build_report, validate_report_structure
+from .runtime import dependency_status
 from .safety import (
     Limits,
     resolve_input_file,
@@ -468,6 +469,28 @@ def main(argv: list[str] | None = None) -> int:
             stderr_line=f"docint: INVALID_ARGUMENT: {error['message']}",
         )
         return 2
+
+    if command != "doctor":
+        dependency = dependency_status()
+        failed = next((c for c in dependency["checks"] if not c["ok"]), None)
+        if failed is not None:
+            code = "DEPENDENCY_MISSING"
+            if failed["name"] == "python":
+                code = "PYTHON_UNSUPPORTED"
+            elif failed["name"] == "fts5":
+                code = "FTS5_UNAVAILABLE"
+            elif failed["name"] == "pypdf":
+                code = "DEPENDENCY_MISSING"
+            error = {
+                "code": code,
+                "message": failed["detail"],
+                "retryable": False,
+            }
+            _emit(
+                _envelope(command, ok=False, error=error, elapsed_ms=elapsed()),
+                stderr_line=f"docint: {code}: {failed['detail']}",
+            )
+            return 4
 
     try:
         exit_code, data, error, ok = _HANDLERS[command](args)

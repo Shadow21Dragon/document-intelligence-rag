@@ -22,6 +22,7 @@ def test_error_code_values_are_stable_strings():
         "WORKSPACE_ERROR",
         "SCHEMA_MISMATCH",
         "DEPENDENCY_MISSING",
+        "PYTHON_UNSUPPORTED",
         "FTS5_UNAVAILABLE",
         "CITATION_UNVERIFIED",
         "INTERNAL",

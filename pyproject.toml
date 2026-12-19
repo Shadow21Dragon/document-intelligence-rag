@@ -7,19 +7,20 @@ name = "document-intelligence-rag"
 version = "2.0.0.dev0"
 description = "Local-first document intelligence agent: safe PDF ingestion, shared SQLite FTS5 lexical index, verifiable citations (legacy FastAPI app preserved on main / v1.0.0-portfolio)"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11,<3.13"
 license = { text = "MIT" }
 authors = [{ name = "Nitish" }]
-# Agent distribution: pypdf is the ONLY runtime dependency of docint
-# (everything else is the Python standard library, incl. SQLite FTS5).
+# Agent distribution: packaging (PEP 440 version parsing) and pypdf are the
+# runtime dependencies of docint (everything else is stdlib, incl. SQLite FTS5).
 dependencies = [
-    "pypdf>=4.2",
+    "packaging>=24",
+    "pypdf>=7.4.1,<8",
 ]
 
 [project.optional-dependencies]
 # The dev extra additionally installs the legacy v1 stack so the preserved
 # FastAPI/FAISS test suite remains runnable on this development branch.
-# `pip install .` (no extras) is the agent distribution: pypdf only.
+# `pip install .` (no extras) is the agent distribution: packaging + pypdf only.
 dev = [
     "pytest>=8",
     "ruff>=0.5",

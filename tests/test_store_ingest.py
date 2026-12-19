@@ -169,7 +169,7 @@ def test_doctor_reports_environment_and_selftest(tmp_path):
     assert report["fts5"] is True
     assert report["selftest"] == {"ok": True, "detail": "ingested 1 sample document (2 pages)"}
     names = {c["name"] for c in report["checks"]}
-    assert {"python", "pypdf", "sqlite", "fts5", "workspace", "selftest"} <= names
+    assert {"python", "packaging", "pypdf", "sqlite", "fts5", "workspace", "selftest"} <= names
 
 
 def test_sample_pdf_builder_roundtrips_through_extractor():

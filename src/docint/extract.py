@@ -47,6 +47,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .errors import DocintError, ErrorCode
+from .runtime import dependency_status
 from .safety import Limits
 
 _LIGATURES = {"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl", "ﬅ": "st"}
@@ -93,7 +94,9 @@ def _extract_in_process(data: bytes, max_pages: int, min_page_chars: int) -> dic
         from pypdf.errors import PdfReadError
     except ImportError:
         raise DocintError(
-            ErrorCode.DEPENDENCY_MISSING, "pypdf is not installed.", hint="Run: pip install pypdf"
+            ErrorCode.DEPENDENCY_MISSING,
+            "pypdf is not installed.",
+            hint="Run: pip install 'packaging>=24' 'pypdf>=7.4.1,<8'",
         ) from None
     try:
         reader = PdfReader(io.BytesIO(data))
@@ -238,6 +241,17 @@ def extract_pdf(data: bytes, limits: Limits | None = None) -> ExtractedDocument:
     The parent enforces the byte cap before spawning; the worker enforces
     the page cap and the scanned/empty/encrypted/malformed policy.
     """
+    dependency = dependency_status()
+    failed_dependency = next((c for c in dependency["checks"] if not c["ok"]), None)
+    if failed_dependency is not None:
+        if failed_dependency["name"] == "python":
+            code = getattr(ErrorCode, "PYTHON_UNSUPPORTED", ErrorCode.DEPENDENCY_MISSING)
+        elif failed_dependency["name"] == "fts5":
+            code = ErrorCode.FTS5_UNAVAILABLE
+        else:
+            code = ErrorCode.DEPENDENCY_MISSING
+        raise DocintError(code, failed_dependency["detail"])
+
     limits = limits or Limits()
     if not isinstance(data, (bytes, bytearray)):
         raise DocintError(ErrorCode.INVALID_ARGUMENT, "PDF data must be bytes.")

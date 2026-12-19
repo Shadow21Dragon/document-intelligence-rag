@@ -20,6 +20,7 @@ import textwrap
 from pathlib import Path
 
 from .errors import DocintError
+from .runtime import dependency_status
 from .safety import Limits, resolve_workspace
 from .store import Workspace
 
@@ -107,21 +108,17 @@ def run_doctor(
     def check(name: str, ok: bool, detail: str = "") -> None:
         checks.append({"name": name, "ok": ok, "detail": detail})
 
-    py_ok = sys.version_info >= (3, 10)
-    check("python", py_ok, sys.version.split()[0])
+    dependency = dependency_status()
+    for dependency_check in dependency["checks"]:
+        check(
+            dependency_check["name"],
+            dependency_check["ok"],
+            dependency_check["detail"],
+        )
 
-    pypdf_version = None
-    try:
-        import pypdf
-
-        pypdf_version = getattr(pypdf, "__version__", "unknown")
-        check("pypdf", True, str(pypdf_version))
-    except ImportError:
-        check("pypdf", False, "pypdf is not installed; run: pip install pypdf")
-
-    fts5 = _fts5_available()
-    check("sqlite", True, sqlite3.sqlite_version)
-    check("fts5", fts5, "FTS5 available" if fts5 else "SQLite was built without FTS5")
+    packaging_version = dependency.get("packaging_version")
+    pypdf_version = dependency["pypdf_version"]
+    fts5 = dependency["fts5_available"]
 
     workspace_info = None
     if workspace is not None:
@@ -171,6 +168,7 @@ def run_doctor(
         "ok": all(c["ok"] for c in checks),
         "checks": checks,
         "python": sys.version.split()[0],
+        "packaging": packaging_version,
         "pypdf": pypdf_version,
         "sqlite": sqlite3.sqlite_version,
         "fts5": fts5,

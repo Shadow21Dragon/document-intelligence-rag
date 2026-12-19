@@ -12,13 +12,14 @@ reciprocal-rank). This step ships `doctor`, `ingest`, `list`,
 
 ## Installation
 
-Requires Python ≥ 3.10. The agent distribution depends only on `pypdf`
+Requires Python 3.11 or 3.12 (the tested range). The agent distribution depends on
+`packaging>=24` (PEP 440 version parsing) and `pypdf>=7.4.1,<8` plus SQLite FTS5
 (everything else is the standard library):
 
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate   Unix/macOS: source .venv/bin/activate
-pip install .            # agent only (pypdf)
+pip install .            # agent only (packaging>=24, pypdf>=7.4.1,<8)
 pip install -e ".[dev]"  # + tests/lint and the legacy v1 stack (dev branch)
 ```
 
@@ -28,6 +29,20 @@ Run it either way:
 python -m docint doctor --selftest
 docint doctor --selftest        # console script, when installed
 ```
+
+## Dependency lock verification
+
+The repository lock is `dependency-lock.json`. It records Python
+3.11/3.12 support, the exact runtime `packaging==26.4` and `pypdf==7.4.1`,
+the declared ranges `packaging>=24` and `pypdf>=7.4.1,<8`, and the
+SQLite-FTS5 requirement. Verify consistency with:
+
+```bash
+python scripts/verify_lock.py
+```
+
+This is a drift/consistency check, not a cryptographic package-hash
+check.
 
 ## Envelope and exit codes
 
