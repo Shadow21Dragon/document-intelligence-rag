@@ -4,30 +4,40 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "document-intelligence-rag"
-version = "1.0.0"
-description = "PDF question answering with FAISS retrieval, cited answers and a FastAPI backend"
+version = "2.0.0.dev0"
+description = "Local-first document intelligence agent: safe PDF ingestion, shared SQLite FTS5 lexical index, verifiable citations (legacy FastAPI app preserved on main / v1.0.0-portfolio)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Nitish" }]
+# Agent distribution: pypdf is the ONLY runtime dependency of docint
+# (everything else is the Python standard library, incl. SQLite FTS5).
 dependencies = [
+    "pypdf>=4.2",
+]
+
+[project.optional-dependencies]
+# The dev extra additionally installs the legacy v1 stack so the preserved
+# FastAPI/FAISS test suite remains runnable on this development branch.
+# `pip install .` (no extras) is the agent distribution: pypdf only.
+dev = [
+    "pytest>=8",
+    "ruff>=0.5",
+    "reportlab>=4",
     "fastapi>=0.110",
     "uvicorn>=0.29",
-    "pypdf>=4.0",
     "scikit-learn>=1.4",
     "faiss-cpu>=1.8",
     "httpx>=0.27",
     "python-multipart>=0.0.9",
     "numpy>=1.26",
 ]
-
-[project.optional-dependencies]
-# Pulls in torch (~2 GB). Semantic embeddings; the default TF-IDF backend
-# needs none of this and works fully offline.
+# Legacy optional semantic-embedding backend (pulls in torch, ~2 GB).
+# Not used by the docint agent CLI.
 embeddings = ["sentence-transformers>=3"]
-dev = ["pytest>=8", "ruff>=0.5", "reportlab>=4"]
 
 [project.scripts]
+docint = "docint.cli:main"
 document-rag = "document_rag.__main__:main"
 
 [tool.setuptools.packages.find]

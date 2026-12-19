@@ -1,5 +1,15 @@
 # Document Intelligence RAG
 
+> **Development branch (`dev/document-intelligence-agent`):** this branch
+> rebuilds the project as a local-first **Document Intelligence Agent** —
+> a stateless JSON CLI (`docint`) with safe PDF ingestion, a shared
+> SQLite FTS5 lexical index, and verifiable citations. The agent
+> distribution depends only on `pypdf`. See [`docs/CLI.md`](docs/CLI.md)
+> for installation and command examples (`doctor`, `ingest`, `list`,
+> `remove`, `purge`). The original FastAPI implementation below is
+> preserved unchanged on `main` and the annotated tag `v1.0.0-portfolio`,
+> and its test suite still runs on this branch via `pip install -e ".[dev]"`.
+
 PDF question answering with Retrieval-Augmented Generation: upload a PDF,
 it is text-extracted, chunked (with overlap), embedded, and indexed in
 **FAISS**; questions retrieve the top-k chunks and an LLM answers **with
