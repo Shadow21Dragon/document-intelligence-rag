@@ -30,11 +30,13 @@ jobs:
         run: python build/bundle.py && python build/package.py
       - name: Write artifact fingerprints
         run: python scripts/build_fingerprint.py --out dist/artifact-hashes.json
-      - name: Upload artifact fingerprints
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.os }}-py${{ matrix.python-version }}
-          path: dist/artifact-hashes.json
+          path: |
+            dist/artifact-hashes.json
+            dist/document-intelligence-agent-skill.zip
           if-no-files-found: error
       - name: Retrieval evaluation smoke test
         run: |

@@ -41,6 +41,119 @@ other entry). Current package: 8 entries, ~44 KB compressed
 project owner's correspondence with Agensi and was not independently
 confirmed on the public pages read during planning).
 
+## Downloading and installing a CI-built package
+
+Packaging (building the ZIP), installation (extracting that ZIP and
+setting up its runtime), and execution (running `scripts/docint.py`)
+are separate steps. The ZIP is not a Python wheel and contains no
+installer; do not run `pip install` against it.
+
+### Download from GitHub Actions
+
+Every successful matrix job uploads one artifact named after its
+matrix entry:
+
+- `ubuntu-latest-py3.11`
+- `ubuntu-latest-py3.12`
+- `windows-latest-py3.11`
+- `windows-latest-py3.12`
+
+Each artifact contains both `artifact-hashes.json` and
+`document-intelligence-agent-skill.zip`. Upload happens only after the
+package has been built, validated, and fingerprinted. The
+`Compare cross-platform packaging hashes` job checks that all four
+fingerprints (and therefore the bundle and ZIP hashes) match.
+
+Download from a successful workflow run either in the GitHub Actions
+UI (**Artifacts** on the run summary) or with the GitHub CLI:
+
+```bash
+gh run download <run-id> -n ubuntu-latest-py3.11 -D ci-artifact
+cd ci-artifact
+```
+
+`gh run download` extracts the artifact contents for you. A browser
+download gives a container named `<artifact-name>.zip`; extract that
+container first to obtain `artifact-hashes.json` and
+`document-intelligence-agent-skill.zip`. Verify the inner package ZIP,
+not the outer artifact container.
+
+### Verify the archive
+
+Compare the SHA-256 of `document-intelligence-agent-skill.zip` with
+`zip_sha256` in the downloaded `artifact-hashes.json`:
+
+```bash
+# Linux/macOS
+sha256sum document-intelligence-agent-skill.zip
+```
+
+```powershell
+# Windows PowerShell
+Get-FileHash .\document-intelligence-agent-skill.zip -Algorithm SHA256
+```
+
+The `artifact-hashes.json` file also records `bundle_sha256` and both
+file sizes. Any matrix artifact may be used once its `zip_sha256`
+matches; the comparison job requires all four to be byte-identical.
+The package additionally contains `MANIFEST.sha256` with SHA-256
+hashes for every other archive entry.
+
+### Install (extract) and set up the runtime
+
+Extract the package into a directory chosen for the skill (use the
+directory your agent runtime expects; the package does not define a
+global install path). `SKILL.md` lands at the extraction root:
+
+```bash
+unzip document-intelligence-agent-skill.zip -d ./document-intelligence-agent
+cd ./document-intelligence-agent
+```
+
+```powershell
+# Windows PowerShell
+Expand-Archive -Path .\document-intelligence-agent-skill.zip -DestinationPath .\document-intelligence-agent
+Set-Location .\document-intelligence-agent
+```
+
+Expected extracted entries are `SKILL.md`, `scripts/docint.py`,
+`references/`, `assets/report-template.md`, and `MANIFEST.sha256`.
+
+Runtime prerequisites (no legacy FastAPI app is needed):
+
+- Python 3.11 or 3.12
+- SQLite with FTS5 enabled
+- `packaging>=24` (CI-validated baseline: `packaging==26.4`)
+- `pypdf>=7.4.1,<8` (CI-validated baseline: `pypdf==7.4.1`)
+- no other runtime dependencies; no network access or API keys
+
+Use a fresh virtual environment and install only those dependencies:
+
+```bash
+python -m venv .venv
+# Linux/macOS:
+source .venv/bin/activate
+# Windows PowerShell:
+# .\.venv\Scripts\Activate.ps1
+python -m pip install "packaging==26.4" "pypdf==7.4.1"
+```
+
+### Run a minimal smoke test
+
+Run the bundled script unchanged from the extraction root; there is no
+installed `docint` console script from this ZIP:
+
+```bash
+python scripts/docint.py doctor --selftest
+python scripts/docint.py --workspace ./smoke-workspace ingest ./sample.pdf
+python scripts/docint.py --workspace ./smoke-workspace list
+```
+
+`doctor --selftest` is self-contained and should exit 0 with
+`"ok": true`. Replace `./sample.pdf` with a disposable text-based PDF
+for the ingest/list check. All commands print one JSON envelope to
+stdout and need no network access.
+
 ## Bundle transform (what the bundler does, and why)
 
 `src/docint` modules are concatenated in dependency order with
@@ -118,7 +231,8 @@ hashes/signatures are supplied and verified by pip or the platform.
 
 A clean CI matrix runs Ubuntu and Windows under Python 3.11 and 3.12,
 installs `packaging==26.4` and `pypdf==7.4.1`, validates the lock, runs tests, rebuilds the
-bundle/ZIP, and runs the evaluation smoke test.
+bundle/ZIP, uploads the ZIP and `artifact-hashes.json` per matrix job, compares the
+four fingerprint sets, and runs the evaluation smoke test.
 
 ## Security posture of the package
 
