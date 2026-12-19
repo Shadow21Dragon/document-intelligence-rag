@@ -1,0 +1,32 @@
+{
+  "provenance_note": "All corpus documents are freely redistributable public publications. No confidential or personally identifiable documents are included. SHA-256 values pin the exact downloaded bytes; tests verify them.",
+  "documents": [
+    {
+      "file": "rfc9110.pdf",
+      "source_url": "https://www.ietf.org/rfc/rfc9110.pdf",
+      "publisher": "IETF Trust -- RFC 9110, HTTP Semantics (August 2021)",
+      "license": "IETF RFCs may be copied and redistributed freely with attribution (IETF BCP 78)",
+      "sha256": "60b30efa1048900833d1758440247fe8ac85a3134f2327388dcb24e07d814c89",
+      "bytes": 2858365,
+      "pages": 194
+    },
+    {
+      "file": "rfc9112.pdf",
+      "source_url": "https://www.ietf.org/rfc/rfc9112.pdf",
+      "publisher": "IETF Trust -- RFC 9112, HTTP/1.1 (June 2022)",
+      "license": "IETF RFCs may be copied and redistributed freely with attribution (IETF BCP 78)",
+      "sha256": "b260bba790c2da55a7e0795f356fcd9b70743686c55250f0ef1cc993c4d1abac",
+      "bytes": 649012,
+      "pages": 46
+    },
+    {
+      "file": "irs-f1040.pdf",
+      "source_url": "https://www.irs.gov/pub/irs-pdf/f1040.pdf",
+      "publisher": "US Internal Revenue Service -- Form 1040, U.S. Individual Income Tax Return (2026 form as published at download time)",
+      "license": "Publication of the US federal government (public domain, 17 USC 105)",
+      "sha256": "b9c7d6f6027374fdd5dc4688bd9c8b1098084fabe719910aa2607c8e897ee2ef",
+      "bytes": 279773,
+      "pages": 2
+    }
+  ]
+}

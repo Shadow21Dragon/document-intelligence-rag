@@ -1,0 +1,13 @@
+{"id": "chunked-coding", "kind": "positive", "expected_evidence": "supported", "queries": ["chunked transfer coding wraps series chunks"], "relevant": [{"doc": "rfc9112.pdf", "page": 21}]}
+{"id": "content-length", "kind": "positive", "expected_evidence": "supported", "queries": ["message body length determined precedence"], "relevant": [{"doc": "rfc9112.pdf", "page": 19}]}
+{"id": "persistence", "kind": "positive", "expected_evidence": "supported", "queries": ["defaults persistent connections multiple requests responses single connection"], "relevant": [{"doc": "rfc9112.pdf", "page": 26}]}
+{"id": "safe-methods", "kind": "positive", "expected_evidence": "supported", "queries": ["request methods considered safe essentially read-only"], "relevant": [{"doc": "rfc9110.pdf", "page": 72}]}
+{"id": "status-404", "kind": "positive", "expected_evidence": "supported", "queries": ["404 Not Found status code indicates origin server"], "relevant": [{"doc": "rfc9110.pdf", "page": 138}]}
+{"id": "irs-standard-deduction", "kind": "numerical", "expected_evidence": "supported", "queries": ["standard deduction itemized deductions schedule"], "relevant": [{"doc": "irs-f1040.pdf", "page": 2}]}
+{"id": "irs-taxable-income", "kind": "numerical", "expected_evidence": "supported", "queries": ["subtract line 14 from line 11b taxable income"], "relevant": [{"doc": "irs-f1040.pdf", "page": 2}]}
+{"id": "close-connection", "kind": "numerical", "expected_evidence": "supported", "queries": ["close connection option every response does not support persistent"], "relevant": [{"doc": "rfc9112.pdf", "page": 27}]}
+{"id": "close-paraphrase", "kind": "paraphrase", "expected_evidence": "supported", "queries": ["connection should not be reused server signal close", "close connection option response"], "relevant": [{"doc": "rfc9112.pdf", "page": 27}]}
+{"id": "safe-paraphrase", "kind": "paraphrase", "expected_evidence": "supported", "queries": ["methods that do not change state on the server"], "relevant": [{"doc": "rfc9110.pdf", "page": 72}]}
+{"id": "max-payload", "kind": "unanswerable", "expected_evidence": "abstain", "queries": ["maximum payload size limit HTTP messages"], "relevant": []}
+{"id": "france-tax", "kind": "unanswerable", "expected_evidence": "abstain", "queries": ["income tax rate France percentage"], "relevant": []}
+{"id": "header-colour", "kind": "unanswerable", "expected_evidence": "abstain", "queries": ["what colour are HTTP header fields"], "relevant": []}

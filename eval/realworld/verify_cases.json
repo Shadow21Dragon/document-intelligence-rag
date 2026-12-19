@@ -1,0 +1,10 @@
+[
+  {"id": "exact-safe", "doc": "rfc9110.pdf", "page": 72, "quote": "Request methods are considered \"safe\" if their defined semantics are essentially read-only;", "expected_status": "exact"},
+  {"id": "exact-content-length", "doc": "rfc9112.pdf", "page": 19, "quote": "The length of a message body is determined by one of the following (in order of precedence):", "expected_status": "exact"},
+  {"id": "normalized-404", "doc": "rfc9110.pdf", "page": 138, "quote": "The 404 (Not Found) status code indicates that the origin server did not find a current representation for the target resource or is not willing to disclose that one exists.", "expected_status": "normalized"},
+  {"id": "wrong-page-chunked", "doc": "rfc9112.pdf", "page": 20, "quote": "The chunked transfer coding wraps content in order to transfer it as a series of chunks, each with", "expected_status": "wrong_page", "expected_correct_page": 21},
+  {"id": "altered-status-code", "doc": "rfc9110.pdf", "page": 138, "quote": "The 405 (Not Found) status code indicates that the origin server did not find a current representation for the target resource or is not willing to disclose that one exists.", "expected_status": "partial_match"},
+  {"id": "fabricated-trailer", "doc": "rfc9112.pdf", "page": 21, "quote": "Every chunked message must include a purple elephant trailer field.", "expected_status": "not_found"},
+  {"id": "repeated-header-boilerplate", "doc": "rfc9112.pdf", "page": 30, "quote": "RFC 9112 HTTP/1.1 June 2022", "expected_status": "exact"},
+  {"id": "unknown-document", "doc": "0123456789abcdef", "page": 1, "quote": "Anything at all.", "expected_status": "unknown_doc"}
+]

@@ -1,0 +1,6 @@
+[
+  {"id": "chunked-both", "docs": ["rfc9110.pdf", "rfc9112.pdf"], "queries": ["chunked transfer coding"], "expected_status": "retrieved_no_shared_facts"},
+  {"id": "status-404-cross", "docs": ["rfc9110.pdf", "rfc9112.pdf"], "queries": ["404 Not Found status code"], "expected_status": "retrieved_no_shared_facts"},
+  {"id": "irs-vs-rfc-chunked", "docs": ["irs-f1040.pdf", "rfc9112.pdf"], "queries": ["chunked transfer coding"], "expected_status": "insufficient_evidence"},
+  {"id": "both-missing-warranty", "docs": ["rfc9110.pdf", "rfc9112.pdf"], "queries": ["warranty defects coverage"], "expected_status": "insufficient_evidence"}
+]
