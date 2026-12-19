@@ -532,6 +532,18 @@ def test_package_includes_exact_root_license_in_archive_and_manifest(tmp_path):
     assert "LICENSE" in validated["files"]
 
 
+def test_gitattributes_pins_root_license_to_lf_and_license_is_lf_only():
+    rules = [
+        line.strip()
+        for line in (REPO / ".gitattributes").read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+    assert "LICENSE text eol=lf" in rules
+    root_license = (REPO / "LICENSE").read_bytes()
+    assert b"\r" not in root_license
+    assert root_license.endswith(b"\n")
+
+
 def test_release_version_is_consistent_across_pyproject_docint_and_bundle():
     pyproject = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))
     release_version = pyproject["project"]["version"]
