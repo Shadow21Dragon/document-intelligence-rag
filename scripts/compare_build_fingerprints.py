@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Fail if the Ubuntu/Windows × Python 3.11/3.12 artifact hashes differ."""
 
 from __future__ import annotations

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Write deterministic SHA-256 fingerprints for generated packaging artifacts."""
 
 from __future__ import annotations

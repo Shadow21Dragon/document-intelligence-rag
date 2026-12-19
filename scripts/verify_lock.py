@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Dependency-lock consistency verifier (M4 P1.5).
 
 Uses only the Python standard library. It verifies that:
