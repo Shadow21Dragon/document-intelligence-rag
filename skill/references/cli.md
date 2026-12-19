@@ -1,7 +1,8 @@
 # CLI reference
 
-Engine: `scripts/docint.py` (Python 3.11 or 3.12 + `packaging>=24` + `pypdf>=7.4.1,<8`, SQLite FTS5 required; no other
-dependencies, no network). Run it unchanged:
+Engine: `scripts/docint.py` (Python 3.11 or 3.12 + `packaging>=24`, CI-validated `26.4`, + `pypdf>=7.4.1,<8`, CI-validated `7.4.1`; SQLite FTS5 required; no other
+dependencies). The shipped script contains no network modules or calls
+(build-time static policy and tests, not an OS-level network sandbox). Run it unchanged:
 
 ```
 python scripts/docint.py [--workspace DIR] [--collection NAME] <command> ...
@@ -68,7 +69,9 @@ flags}`. No hits is a successful response with `evidence.level =
 
 Exact stored page text. `SPEC` examples: `2`, `1-3,5` (max 50 pages).
 Returns `{doc_id, doc_name, pages: [{page, page_label, text,
-text_truncated}], missing_pages}`. Unknown doc → exit 3.
+text_truncated}], missing_pages}`. The response has no
+`untrusted_content` marker; the page text is still untrusted data.
+Unknown doc → exit 3.
 
 ## compare --docs ID,ID --query Q... [--top-k N]
 

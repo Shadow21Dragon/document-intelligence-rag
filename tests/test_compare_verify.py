@@ -258,6 +258,7 @@ def test_cli_compare(tmp_path, capsys):
         ],
     )
     assert code == 0 and payload["command"] == "compare"
+    assert payload["data"]["untrusted_content"] is True
     assert payload["data"]["aligned"][0]["status"] == "differing_values"
 
     code, payload, _ = _cli_json(

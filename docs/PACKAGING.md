@@ -1,9 +1,9 @@
-# Agensi packaging (M4 step 1)
+# Packaging the Document Intelligence Agent skill
 
 ## Layout
 
 ```
-skill/                          <- package root (the only thing that ships)
+skill/                          <- skill source files staged into the package
   SKILL.md                      <- frontmatter (name/description) + instructions
   scripts/docint.py             <- generated single-file engine (do not edit)
   references/
@@ -12,18 +12,21 @@ skill/                          <- package root (the only thing that ships)
     workflows.md                <- Q&A, compare, summarise, extract, report
     troubleshooting.md          <- error-code actions
   assets/report-template.md
+LICENSE                         <- repository root MIT license, copied unchanged into the ZIP
 build/
   bundle.py                     <- src/docint -> skill/scripts/docint.py
   package.py                    <- deterministic ZIP builder + validator
 dist/                           <- built ZIPs (gitignored)
 ```
 
-The engine source of truth remains `src/docint/`; the bundle is a
-generated artifact (committed so the package is complete in-repo, and
-test-verified byte-for-byte against a fresh regeneration). The legacy
-FastAPI app, tests, evaluation corpora/PDFs, caches, and workspace
-data are never packaged — the builder uses an explicit allowlist and
-rejects unexpected files or symlinks anywhere in `skill/`.
+The engine source of truth remains `src/docint/` (engine version 2.0.0);
+the bundle is a generated artifact (committed so the package is complete
+in-repo, and test-verified byte-for-byte against a fresh regeneration).
+The legacy FastAPI app (version 1.0.0, preserved separately on `main`),
+tests, evaluation corpora/PDFs, caches, and workspace data are never
+packaged — the builder uses an explicit allowlist and rejects unexpected
+files or symlinks anywhere in `skill/`. The repository root `LICENSE` is
+copied byte-for-byte into the ZIP root and hashed in `MANIFEST.sha256`.
 
 ## Build & validate
 
@@ -36,7 +39,7 @@ Determinism: bundle output has no timestamps/host paths; ZIP entries
 use a fixed timestamp (2024-01-01), fixed permissions, sorted names,
 and deflate level 9. Identical inputs produce byte-identical ZIPs
 (test-verified, including the in-zip `MANIFEST.sha256` over every
-other entry). Current package: 8 entries, ~44 KB compressed
+other entry, including `LICENSE`). Current package: 9 entries
 (well under the reported 50 MB limit, which is taken from the
 project owner's correspondence with Agensi and was not independently
 confirmed on the public pages read during planning).
@@ -116,7 +119,7 @@ Expand-Archive -Path .\document-intelligence-agent-skill.zip -DestinationPath .\
 Set-Location .\document-intelligence-agent
 ```
 
-Expected extracted entries are `SKILL.md`, `scripts/docint.py`,
+Expected extracted entries are `SKILL.md`, `LICENSE`, `scripts/docint.py`,
 `references/`, `assets/report-template.md`, and `MANIFEST.sha256`.
 
 Runtime prerequisites (no legacy FastAPI app is needed):
@@ -125,9 +128,12 @@ Runtime prerequisites (no legacy FastAPI app is needed):
 - SQLite with FTS5 enabled
 - `packaging>=24` (CI-validated baseline: `packaging==26.4`)
 - `pypdf>=7.4.1,<8` (CI-validated baseline: `pypdf==7.4.1`)
-- no other runtime dependencies; no network access or API keys
+- no other runtime dependencies; no API keys; the shipped code contains no
+  network modules or calls (enforced by build-time static policy and tests,
+  not an OS-level network sandbox)
 
-Use a fresh virtual environment and install only those dependencies:
+Use a fresh virtual environment and install only those dependencies. Use
+the exact CI-validated pins for reproducible installation:
 
 ```bash
 python -m venv .venv
@@ -152,7 +158,20 @@ python scripts/docint.py --workspace ./smoke-workspace list
 `doctor --selftest` is self-contained and should exit 0 with
 `"ok": true`. Replace `./sample.pdf` with a disposable text-based PDF
 for the ingest/list check. All commands print one JSON envelope to
-stdout and need no network access.
+stdout and contain no network modules or calls (enforced by build-time
+static policy and tests, not an OS-level network sandbox).
+
+## License and third-party dependencies
+
+The package is distributed under the MIT License; the repository root
+`LICENSE` is included unchanged in the ZIP and hashed in
+`MANIFEST.sha256`. The runtime dependencies are installed separately by
+the user and are not bundled in the ZIP:
+
+- `packaging` 26.4 - Apache-2.0 OR BSD-2-Clause
+- `pypdf` 7.4.1 - BSD-3-Clause
+
+Each dependency remains governed by its own license files.
 
 ## Bundle transform (what the bundler does, and why)
 
@@ -165,8 +184,10 @@ rejected rather than rewritten). The extraction
 worker's spawn of `python -m docint.extract` is rewritten to invoke
 the bundle file itself with `--docint-extract-worker`; worker IPC
 remains JSON+base64 (no pickle either way). The bundle needs only
-Python 3.11/3.12 + `packaging>=24` + `pypdf>=7.4.1,<8` + SQLite FTS5 — no package installation — which is the most
-portable shape we can ship *without* assuming Agensi runtime powers.
+Python 3.11/3.12 + `packaging` (`>=24`, CI-validated `26.4`) + `pypdf`
+(`>=7.4.1,<8`, CI-validated `7.4.1`) + SQLite FTS5 — no docint package
+installation — which is the most portable shape we can ship *without*
+assuming Agensi runtime powers.
 
 ## Compatibility boundary — NOT confirmed with Agensi
 
@@ -184,8 +205,8 @@ planning and must be confirmed with Joeri Bons before submission:
    currently requires `packaging` for PEP 440 version parsing and `pypdf`)?
    Are there version limits?
 3. **Runtime versions/OS:** which Python versions and operating
-   systems must be supported (the engine is tested on Windows here;
-   POSIX rlimit paths await Linux verification)?
+   systems must be supported (the engine is tested in CI on Ubuntu and
+   Windows under Python 3.11 and 3.12; local development is on Windows)?
 4. **Delivery format:** ZIP with `SKILL.md` at the root vs a named
    folder matching `name:`? MCP on-demand vs downloadable package —
    or both? Any file-count/size/script-size limits beyond the
@@ -221,13 +242,15 @@ pyproject/P1.4 metadata. pypdf versions are parsed with
 `packaging.version.Version`; prerelease and development releases are
 deliberately rejected even when numerically inside the range (supported
 policy is final releases, including post-releases and local versions).
-It does not claim cryptographic integrity: current hashes are consistency
-checks, not package-wheel SHA-256 verification.
 
-It compares the lock against `pyproject.toml` and P1.4 runtime metadata,
-rejects drift and exits 3 on inconsistency. It is a consistency check;
-it does not claim cryptographic package integrity unless package
-hashes/signatures are supplied and verified by pip or the platform.
+`scripts/verify_lock.py` verifies consistency between
+`dependency-lock.json`, `pyproject.toml`, P1.4 runtime metadata, and the
+CI install pins, and exits 3 on drift. It does not download packages and does not provide wheel-hash or
+signature verification; the lock contains no
+wheel hashes and is not a cryptographic supply-chain lock. For
+reproducible installation, use the exact CI-validated pins
+(`packaging==26.4`, `pypdf==7.4.1`); use a hash-pinned requirements file
+or pip `--require-hashes` if wheel-hash verification is required.
 
 A clean CI matrix runs Ubuntu and Windows under Python 3.11 and 3.12,
 installs `packaging==26.4` and `pypdf==7.4.1`, validates the lock, runs tests, rebuilds the
@@ -262,4 +285,6 @@ four fingerprint sets, and runs the evaluation smoke test.
 - The explicit package allowlist excludes workspace data and evaluation
   PDFs; the secret scan supplements, but does not replace, that boundary
   or manual review.
-- Engine remains local-only: no network calls at runtime.
+- Engine remains local-only: the shipped code contains no network modules
+  or network calls. This is enforced by build-time static policy and tests,
+  not by an OS-level network sandbox.

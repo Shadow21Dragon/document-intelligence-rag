@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -13,6 +14,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+import tomllib
 from helpers import write_pdf
 
 REPO = Path(__file__).resolve().parents[1]
@@ -513,6 +515,40 @@ def test_package_build_is_deterministic_and_validates(tmp_path):
     assert validated["sha256"] == summary1["sha256"]
     assert validated["size_bytes"] < 50 * 1024 * 1024
     assert set(validated["files"]) == set(package_mod.REQUIRED_FILES) | {"MANIFEST.sha256"}
+
+
+def test_package_includes_exact_root_license_in_archive_and_manifest(tmp_path):
+    out = tmp_path / "license.zip"
+    summary = package_mod.build_package(SKILL_DIR, out)
+    assert "LICENSE" in summary["files"]
+
+    root_license = (REPO / "LICENSE").read_bytes()
+    with zipfile.ZipFile(out) as zf:
+        assert zf.read("LICENSE") == root_license
+        manifest_lines = zf.read("MANIFEST.sha256").decode("ascii").splitlines()
+    expected_entry = f"{hashlib.sha256(root_license).hexdigest()}  LICENSE"
+    assert expected_entry in manifest_lines
+    validated = package_mod.validate_package_zip(out)
+    assert "LICENSE" in validated["files"]
+
+
+def test_release_version_is_consistent_across_pyproject_docint_and_bundle():
+    pyproject = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))
+    release_version = pyproject["project"]["version"]
+    assert "dev" not in release_version.lower()
+
+    docint_init = (REPO / "src" / "docint" / "__init__.py").read_text(encoding="utf-8")
+    docint_match = re.search(r'__version__ = "([^"]+)"', docint_init)
+    assert docint_match is not None
+    assert docint_match.group(1) == release_version
+
+    bundle_text = (SKILL_DIR / "scripts" / "docint.py").read_text(encoding="utf-8")
+    assert f"# Bundle version: docint {release_version}" in bundle_text
+
+    legacy_init = (REPO / "src" / "document_rag" / "__init__.py").read_text(encoding="utf-8")
+    legacy_match = re.search(r'__version__ = "([^"]+)"', legacy_init)
+    assert legacy_match is not None
+    assert legacy_match.group(1) != release_version
 
 
 def test_package_excludes_corpus_dev_and_secret_files(tmp_path):

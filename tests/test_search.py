@@ -243,6 +243,7 @@ def test_cli_search_and_passage(tmp_path, capsys):
         capsys, ["--workspace", ws, "search", "--query", "payment terms net"]
     )
     assert code == 0 and payload["command"] == "search"
+    assert payload["data"]["untrusted_content"] is True
     assert payload["data"]["results"][0]["page"] == 1
     assert payload["data"]["evidence"]["level"] in {"strong", "partial", "weak"}
 
@@ -250,6 +251,7 @@ def test_cli_search_and_passage(tmp_path, capsys):
         capsys, ["--workspace", ws, "passage", "--doc", doc_id, "--pages", "2"]
     )
     assert code == 0 and "terminate" in payload["data"]["pages"][0]["text"].lower()
+    assert "untrusted_content" not in payload["data"]
 
 
 def test_cli_search_argument_validation(tmp_path, capsys):

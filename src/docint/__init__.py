@@ -1,4 +1,4 @@
-"""docint: local-first document intelligence (M1 scaffolding)."""
+"""docint: local-first document intelligence engine."""
 
-__version__ = "0.1.0-dev"
+__version__ = "2.0.0"
 __all__ = ["__version__"]

@@ -1,9 +1,10 @@
 # docint CLI (M1 step 4)
 
 Stateless, local-first command-line interface for the Document
-Intelligence Agent. Every invocation prints exactly one JSON envelope
+Intelligence Agent (engine version 2.0.0). Every invocation prints exactly one JSON envelope
 to **stdout**; diagnostics and human-readable errors go to **stderr**.
-No network calls are made. Retrieval (`search`) is **lexical** BM25
+The shipped code contains no network modules or network calls (enforced by
+build-time static policy and tests, not an OS-level network sandbox). Retrieval (`search`) is **lexical** BM25
 over SQLite FTS5 — it is not semantic search: paraphrases sharing no
 vocabulary with the documents will miss unless the calling agent also
 supplies synonym queries (repeat `--query` 2–4 times; results fuse by
@@ -14,13 +15,14 @@ reciprocal-rank). This step ships `doctor`, `ingest`, `list`,
 
 Requires Python 3.11 or 3.12 (the tested range). The agent distribution depends on
 `packaging>=24` (PEP 440 version parsing) and `pypdf>=7.4.1,<8` plus SQLite FTS5
-(everything else is the standard library):
+(everything else is the standard library). For reproducible installation, use the
+CI-validated pins `packaging==26.4` and `pypdf==7.4.1`:
 
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate   Unix/macOS: source .venv/bin/activate
-pip install .            # agent only (packaging>=24, pypdf>=7.4.1,<8)
-pip install -e ".[dev]"  # + tests/lint and the legacy v1 stack (dev branch)
+pip install "packaging==26.4" "pypdf==7.4.1" .   # agent only, exact CI-validated pins
+pip install -e ".[dev]"                          # + tests/lint and the legacy v1 stack (dev branch)
 ```
 
 Run it either way:
@@ -41,8 +43,10 @@ SQLite-FTS5 requirement. Verify consistency with:
 python scripts/verify_lock.py
 ```
 
-This is a drift/consistency check, not a cryptographic package-hash
-check.
+This is a drift/consistency check only. It does not download or inspect
+package wheels and provides no wheel-hash or signature verification; there
+are no wheel hashes in the lock. Use a hash-pinned requirements file with
+pip `--require-hashes` if cryptographic package-hash verification is required.
 
 ## Envelope and exit codes
 
@@ -307,7 +311,7 @@ pytest -q
 ruff check src tests && ruff format --check src tests
 ```
 
-The legacy FastAPI v1 implementation remains preserved on `main` and
-the annotated tag `v1.0.0-portfolio`; its suite still runs on this
-branch via the `dev` extra. Golden parity fixtures for the ported
-cleaning/chunking live in `tests/golden/legacy_golden.json`.
+The legacy FastAPI v1 implementation remains preserved on `main`; its
+suite still runs on this branch via the `dev` extra. Golden parity
+fixtures for the ported cleaning/chunking live in
+`tests/golden/legacy_golden.json`.

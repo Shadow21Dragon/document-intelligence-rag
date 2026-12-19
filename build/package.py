@@ -1,14 +1,17 @@
 """Deterministic Agensi skill ZIP builder + validator (M4 step 1).
 
-The package is built from an explicit allowlist under ``skill/``:
+The package is built from an explicit allowlist under ``skill/`` plus the
+repository root ``LICENSE``:
 
-    SKILL.md  scripts/docint.py  references/<name>.md  assets/report-template.md
+    SKILL.md  LICENSE  scripts/docint.py  references/<name>.md
+    assets/report-template.md
 
-plus a generated ``MANIFEST.sha256`` entry (hashes of every other
-entry). Anything else in the tree — tests, eval corpora, caches,
-secrets, workspace data — fails the build. Symlinks anywhere in the
-tree are rejected. ZIP entries use fixed timestamps/attributes and
-sorted names, so identical inputs produce byte-identical archives.
+``LICENSE`` is copied byte-for-byte from the repository root. A generated
+``MANIFEST.sha256`` entry hashes every other entry. Anything else in the
+tree — tests, eval corpora, caches, secrets, workspace data — fails the
+build. Symlinks anywhere in the tree are rejected. ZIP entries use fixed
+timestamps/attributes and sorted names, so identical inputs produce
+byte-identical archives.
 
 No assumption is made that the host runtime can execute scripts or
 install dependencies; see docs/PACKAGING.md for the open questions.
@@ -30,7 +33,8 @@ DEFAULT_SKILL_DIR = REPO_ROOT / "skill"
 DEFAULT_OUT = REPO_ROOT / "dist" / "document-intelligence-agent-skill.zip"
 PACKAGE_NAME = "document-intelligence-agent"
 MANIFEST_NAME = "MANIFEST.sha256"
-REQUIRED_FILES = (
+LICENSE_NAME = "LICENSE"
+_SKILL_TREE_FILES = (
     "SKILL.md",
     "scripts/docint.py",
     "references/cli.md",
@@ -39,6 +43,7 @@ REQUIRED_FILES = (
     "references/troubleshooting.md",
     "assets/report-template.md",
 )
+REQUIRED_FILES = (*_SKILL_TREE_FILES, LICENSE_NAME)
 _ZIP_TIMESTAMP = (2024, 1, 1, 0, 0, 0)
 _MAX_TOTAL_BYTES = 50 * 1024 * 1024
 _MAX_ARCHIVE_BYTES = 50 * 1024 * 1024
@@ -193,10 +198,10 @@ def _scan_skill_tree(skill_dir: Path) -> list[str]:
         if path.is_dir():
             continue
         posix = rel.as_posix()
-        if posix not in REQUIRED_FILES:
+        if posix not in _SKILL_TREE_FILES:
             raise ValueError(f"unexpected file in skill tree (not on allowlist): {posix}")
         found.append(posix)
-    missing = [name for name in REQUIRED_FILES if name not in found]
+    missing = [name for name in _SKILL_TREE_FILES if name not in found]
     if missing:
         raise ValueError(f"missing required skill files: {', '.join(missing)}")
     return found
@@ -207,7 +212,12 @@ def build_package(skill_dir: Path = DEFAULT_SKILL_DIR, out_path: Path = DEFAULT_
     payloads: dict[str, bytes] = {}
     for rel in files:
         payloads[rel] = (skill_dir / rel).read_bytes()
-        secret_patterns = _secret_pattern_names(payloads[rel])
+    license_path = REPO_ROOT / LICENSE_NAME
+    if license_path.is_symlink() or not license_path.is_file():
+        raise ValueError(f"root license file is missing or not a regular file: {license_path}")
+    payloads[LICENSE_NAME] = license_path.read_bytes()
+    for rel, payload in payloads.items():
+        secret_patterns = _secret_pattern_names(payload)
         if secret_patterns:
             labels = ", ".join(secret_patterns)
             raise ValueError(
@@ -218,9 +228,9 @@ def build_package(skill_dir: Path = DEFAULT_SKILL_DIR, out_path: Path = DEFAULT_
     # Generate exactly one SHA-256 line for every required payload file,
     # sorted by canonical name. Unknown staged files are rejected before this.
     sorted_payload_names = sorted(set(REQUIRED_FILES))
-    if set(files) != set(REQUIRED_FILES):
-        missing = sorted(set(REQUIRED_FILES) - set(files))
-        unexpected = sorted(set(files) - set(REQUIRED_FILES))
+    if set(payloads) != set(REQUIRED_FILES):
+        missing = sorted(set(REQUIRED_FILES) - set(payloads))
+        unexpected = sorted(set(payloads) - set(REQUIRED_FILES))
         raise ValueError(f"package payload mismatch; missing={missing}, unexpected={unexpected}")
     manifest_lines = [
         f"{hashlib.sha256(payloads[rel]).hexdigest()}  {rel}" for rel in sorted_payload_names

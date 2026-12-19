@@ -21,7 +21,7 @@ error · 4 environment · 5 internal. The JSON `error.code` is stable;
 | `UNKNOWN_DOC` | document ID not in this workspace | `list` to see current IDs; note workspaces do not share indexes |
 | `WORKSPACE_ERROR` | corrupt/unreadable workspace DB, root/home/symlink workspace refused | Run `doctor`; use a fresh `--workspace` dir or `purge --all` on a healthy workspace (corrupt DBs cannot be purged — start a new workspace and re-ingest) |
 | `SCHEMA_MISMATCH` | workspace created by an incompatible engine version | Start a fresh workspace and re-ingest |
-| `DEPENDENCY_MISSING` | `packaging` or `pypdf` missing or incompatible | Ask the user: `pip install "packaging>=24" "pypdf>=7.4.1,<8"`, then re-run `doctor` |
+| `DEPENDENCY_MISSING` | `packaging` or `pypdf` missing or incompatible | Ask the user: `pip install "packaging==26.4" "pypdf==7.4.1"` (CI-validated pins; declared ranges are `packaging>=24`, `pypdf>=7.4.1,<8`), then re-run `doctor` |
 | `FTS5_UNAVAILABLE` | this Python's SQLite lacks FTS5 | Use a Python 3.11 or 3.12 build linked to SQLite with FTS5 (doctor reports the SQLite version) |
 | `CITATION_UNVERIFIED` | one or more quotes failed verification (exit 3, details in `data`) | Fix page/quote per `correct_page`/status, downgrade the claim, or move it to gaps; `--allow-unverified` only for drafts |
 
