@@ -170,9 +170,14 @@ passages only:
   This is a **candidate** disagreement for the agent to judge in
   context, **not a proven contradiction**.
 - `shared_values` — an identical fact value appears in ≥2 documents.
-- `insufficient_evidence` — some document returned no relevant
-  passage. Absence is reported as missing evidence, never invented
-  as a contradiction.
+- `insufficient_evidence` — some document has no *sufficiently
+  relevant* passage: per-document gate requires partial/strong
+  evidence and ≥0.34 IDF-weighted top-passage coverage (the evidence
+  module's weak/partial boundary), so a single generic/stem-colliding
+  term match (e.g. `coding`→"ZIP code") does not count as retrieved.
+  Facts are extracted only from ≥0.34-coverage passages. Gate details
+  are in `by_doc[*].sufficiency`; weak results stay visible, never
+  silently discarded, and absence is never invented as contradiction.
 - `retrieved_no_shared_facts` — passages on both sides, no comparable
   numeric facts.
 

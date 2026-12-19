@@ -10,10 +10,23 @@ retrieved passages only and grouped across documents:
   verdict: scope, dates and context may legitimately differ, and the
   calling agent must check before calling it a contradiction.
 - ``shared_values`` — at least one identical fact value across docs.
-- ``insufficient_evidence`` — at least one document returned no
-  relevant passage for the query. No contradiction is invented from
-  absence: a missing fact in one document is reported as missing,
-  never as disagreement about a specific value.
+- ``insufficient_evidence`` — at least one document has no
+  *sufficiently relevant* passage for the query (see the sufficiency
+  gate below). No contradiction is invented from absence: a missing
+  fact in one document is reported as missing, never as disagreement
+  about a specific value.
+
+Sufficiency gate (M3 step 2, fixing real-world W3): a document counts
+as retrieved for a query only when its top passage reaches the
+evidence module's partial/strong band AND IDF-weighted coverage of at
+least 0.34 (the existing weak/partial boundary — not a tuned value).
+A single generic or stem-colliding term match (e.g. ``coding`` →
+``code`` matching "ZIP code", coverage ≈0.25, evidence ``weak``) no
+longer counts. Facts are likewise extracted only from passages at or
+above the coverage threshold, so irrelevant passages cannot manufacture
+differences. Gate details are reported per document in ``by_doc``;
+nothing is silently discarded — insufficient documents stay visible
+with their (weak) results attached.
 
 BM25 here is lexical retrieval, not semantic search; paraphrases need
 the same agent-supplied synonym queries as ``search``.
@@ -144,6 +157,35 @@ def _facts_by_doc(passages_by_doc: dict[str, list[dict]]) -> tuple[list[dict], l
     return differences, agreements
 
 
+# Mirrors the weak/partial boundary in evidence.assess_evidence.
+_MIN_PASSAGE_COVERAGE = 0.34
+
+
+def _doc_sufficiency(data: dict) -> dict:
+    """Document-level evidence gate for one query's search result."""
+    results = data["results"]
+    level = data["evidence"]["level"]
+    top = results[0] if results else None
+    coverage = float(top["coverage"]) if top else 0.0
+    sufficient = bool(top) and level in {"partial", "strong"} and coverage >= _MIN_PASSAGE_COVERAGE
+    if top is None:
+        reason = "no passages matched the query terms"
+    elif sufficient:
+        reason = f"top passage coverage {coverage:.0%} with {level} evidence"
+    else:
+        reason = (
+            f"top passage has only {coverage:.0%} IDF-weighted coverage "
+            f"({level} evidence); a weak lexical match is not sufficient"
+        )
+    return {
+        "sufficient": sufficient,
+        "top_coverage": round(coverage, 4),
+        "top_matched_terms": list(top["matched_terms"]) if top else [],
+        "evidence_level": level,
+        "reason": reason,
+    }
+
+
 def compare_documents(
     workspace: Workspace,
     doc_ids: list[str],
@@ -180,23 +222,31 @@ def compare_documents(
                 top_k=top_k_per_doc,
                 per_doc_max=top_k_per_doc,
             )
+            sufficiency = _doc_sufficiency(data)
             by_doc[doc_id] = {
                 "doc_name": documents[doc_id]["name"],
                 "evidence_level": data["evidence"]["level"],
                 "unmatched_terms": data["unmatched_terms"],
+                "sufficient": sufficiency["sufficient"],
+                "sufficiency": sufficiency,
                 "results": data["results"],
             }
-            passages_by_doc[doc_id] = data["results"]
+            # Facts only from passages meeting the coverage threshold, so
+            # irrelevant low-coverage passages cannot manufacture diffs.
+            passages_by_doc[doc_id] = [
+                r for r in data["results"] if float(r["coverage"]) >= _MIN_PASSAGE_COVERAGE
+            ]
         differences, agreements = _facts_by_doc(passages_by_doc)
         for diff in differences:
             all_differences.append({"query": query, **diff})
-        missing_docs = [doc_id for doc_id in cleaned_ids if not passages_by_doc[doc_id]]
-        if missing_docs:
+        insufficient_docs = [doc_id for doc_id in cleaned_ids if not by_doc[doc_id]["sufficient"]]
+        if insufficient_docs:
             status = "insufficient_evidence"
             status_reason = (
-                "No relevant passage retrieved from: "
-                + ", ".join(documents[d]["name"] for d in missing_docs)
-                + ". Absence is reported as insufficient evidence, not disagreement."
+                "No sufficiently relevant passage retrieved from: "
+                + ", ".join(documents[d]["name"] for d in insufficient_docs)
+                + ". Weak or absent matches are reported as insufficient "
+                "evidence, not disagreement."
             )
         elif differences:
             status = "differing_values"

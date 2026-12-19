@@ -197,8 +197,10 @@ def test_realworld_evaluation_baseline():
 
     assert report["verification"]["correct"] == 8
     assert report["verification"]["accuracy"] == 1.0
-    assert report["comparison"]["correct"] == 2
-    assert report["comparison"]["accuracy"] == 0.5
+    # M3 step 2 evidence gate: both designed insufficient-evidence cases now
+    # classify correctly (was 2/4 before the gate; see eval/realworld/README).
+    assert report["comparison"]["correct"] == 4
+    assert report["comparison"]["accuracy"] == 1.0
     assert report["report"]["correct"] == 4
     assert report["report"]["accuracy"] == 1.0
 
@@ -208,4 +210,4 @@ def test_realworld_evaluation_baseline():
     assert failures["report"] == []
     assert failures["search"] == ["safe-paraphrase", "max-payload"]
     assert failures["evidence"] == ["max-payload"]
-    assert failures["comparison"] == ["irs-vs-rfc-chunked", "both-missing-warranty"]
+    assert failures["comparison"] == []

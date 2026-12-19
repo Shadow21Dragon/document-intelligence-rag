@@ -61,7 +61,7 @@ python eval/realworld/evaluate_realworld.py
 |---|---|
 | Evidence classification (13 cases) | 12/13 = 0.9231 (sole miss: unanswerable "maximum payload" graded `partial`) |
 | Citation verification (8 cases) | 8/8 status accuracy |
-| Comparison outcomes (4 cases) | 2/4 — both insufficient-evidence expectations failed (see W3) |
+| Comparison outcomes (4 cases) | 4/4 after the M3 step-2 evidence gate (was 2/4 at recording time; see W3 update below) |
 | Report validation (4 cases) | 4/4 accept/reject accuracy |
 
 Precision@5 is again capped by construction (1 relevant page per
@@ -78,11 +78,21 @@ question vs denominator 5).
   scattered across both RFCs, with no unmatched terms to warn about.
   Evidence is advisory, but this case shows its ceiling.
 - **W3 — Compare insufficient-evidence detection:** with OR semantics
-  and porter stemming, a single colliding token counts as "retrieved":
-  `coding → code` matches IRS "ZIP code", and `warranty/defects/coverage`
-  fragments appear in both RFCs. Both designed insufficient-evidence
-  cases therefore return `retrieved_no_shared_facts`. The system never
-  invents a contradiction, but its absence-of-evidence signal is weak.
+  and porter stemming, a single colliding token counted as "retrieved":
+  `coding → code` matched IRS "ZIP code" (top coverage 0.25, evidence
+  `weak`), and `warranty/defects/coverage` fragments in both RFCs
+  (coverage 0.26–0.29, `weak`) returned `retrieved_no_shared_facts`
+  instead of `insufficient_evidence`. **Addressed in M3 step 2** by a
+  document-level sufficiency gate in `compare` (partial/strong evidence
+  AND ≥0.34 IDF-weighted top-passage coverage — the evidence module's
+  existing weak/partial boundary; facts only from ≥0.34-coverage
+  passages). Old → new on this corpus: `irs-vs-rfc-chunked` and
+  `both-missing-warranty` changed `retrieved_no_shared_facts` →
+  `insufficient_evidence` (comparison accuracy 2/4 → 4/4); all other
+  cases (search metrics, verify, report, synthetic compare) unchanged.
+  Residual risk: a passage can still clear 0.34 coverage on generic
+  terms (see W2), so the gate reduces, not eliminates, false retrieval —
+  per-document gate details are reported in `by_doc[*].sufficiency`.
 - **W4 — Form/table extraction:** Form 1040 columns collapse into one
   stream (`Form1040 2026U.S.`, checkbox glyphs lost); the $24,150
   standard-deduction figure is detached from its line-12e label by
