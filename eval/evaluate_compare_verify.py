@@ -6,7 +6,9 @@ Reuses the deterministic corpus from ``evaluate_search.py``, then:
   (a case passes only if the status matches exactly, and
   ``correct_page`` matches where specified);
 - runs ``compare_cases.json`` and scores per-case status accuracy
-  (expected status, plus expected fact-difference types present).
+  (expected status, plus expected fact-difference types present);
+- runs ``report_cases.json`` through report validation + re-verification
+  and scores accept/reject accuracy.
 
 Prints one JSON report. ``accuracy`` is verified-claim accuracy;
 compare accuracy is reported separately — differing values are
@@ -28,13 +30,18 @@ sys.path.insert(0, str(HERE.parent / "src"))
 from evaluate_search import build_corpus
 
 from docint.compare import compare_documents
+from docint.errors import DocintError
 from docint.ingest import ingest_paths
+from docint.report import build_report
 from docint.safety import Limits
 from docint.store import Workspace
 from docint.verify import verify_citations
 
 
-def evaluate(verify_cases: list[dict], compare_cases: list[dict]) -> dict:
+def evaluate(
+    verify_cases: list[dict], compare_cases: list[dict], report_cases: list[dict] | None = None
+) -> dict:
+    report_cases = report_cases or []
     with tempfile.TemporaryDirectory(prefix="docint-eval2-") as tmp:
         tmp_path = Path(tmp)
         corpus_paths = build_corpus(tmp_path / "corpus")
@@ -81,6 +88,30 @@ def evaluate(verify_cases: list[dict], compare_cases: list[dict]) -> dict:
                     }
                 )
 
+            report_rows = []
+            for case in report_cases:
+                try:
+                    built = build_report(ws, case["report"])
+                    outcome = (
+                        "accepted"
+                        if built["report"]["summary"]["all_verified"]
+                        else "rejected_unverified"
+                    )
+                except DocintError as exc:
+                    outcome = (
+                        "rejected_invalid"
+                        if exc.code.value == "INVALID_ARGUMENT"
+                        else "rejected_other"
+                    )
+                report_rows.append(
+                    {
+                        "id": case["id"],
+                        "expected": case["expected_outcome"],
+                        "actual": outcome,
+                        "pass": outcome == case["expected_outcome"],
+                    }
+                )
+
     def accuracy(rows):
         correct = sum(1 for r in rows if r["pass"])
         return {
@@ -92,6 +123,7 @@ def evaluate(verify_cases: list[dict], compare_cases: list[dict]) -> dict:
     return {
         "verification": {**accuracy(verify_rows), "cases": verify_rows},
         "comparison": {**accuracy(compare_rows), "cases": compare_rows},
+        "report": {**accuracy(report_rows), "cases": report_rows},
     }
 
 
@@ -99,10 +131,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Evaluate compare + citation verification.")
     parser.add_argument("--verify-cases", default=str(HERE / "verify_cases.json"))
     parser.add_argument("--compare-cases", default=str(HERE / "compare_cases.json"))
+    parser.add_argument("--report-cases", default=str(HERE / "report_cases.json"))
     args = parser.parse_args()
     verify_cases = json.loads(Path(args.verify_cases).read_text(encoding="utf-8"))
     compare_cases = json.loads(Path(args.compare_cases).read_text(encoding="utf-8"))
-    print(json.dumps(evaluate(verify_cases, compare_cases), indent=2))
+    report_cases = json.loads(Path(args.report_cases).read_text(encoding="utf-8"))
+    print(json.dumps(evaluate(verify_cases, compare_cases, report_cases), indent=2))
     return 0
 
 

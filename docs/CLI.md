@@ -8,7 +8,7 @@ over SQLite FTS5 — it is not semantic search: paraphrases sharing no
 vocabulary with the documents will miss unless the calling agent also
 supplies synonym queries (repeat `--query` 2–4 times; results fuse by
 reciprocal-rank). This step ships `doctor`, `ingest`, `list`,
-`remove`, `purge`, `search`, `passage`, `compare`, `verify`.
+`remove`, `purge`, `search`, `passage`, `compare`, `verify`, `report`.
 
 ## Installation
 
@@ -199,6 +199,42 @@ JSON/shape is exit 2 and is detected before the workspace is opened.
 docint --workspace ./.docint verify --input claims.json
 ```
 
+### `report --input FILE [--format json|md] [--out FILE] [--force] [--allow-unverified]`
+
+Validates an **agent-authored** report (the host agent authors findings
+from `search`/`compare` output; docint does not invent conclusions),
+**re-verifies every quoted citation** against the workspace, and
+renders JSON and/or Markdown in which verified facts, candidate
+disagreements, missing evidence (`gaps`, `not_found` findings) and
+unverified claims are visibly distinct. Insufficient evidence is
+never silently converted into a conclusion.
+
+Report schema (strict — unknown keys, duplicate finding IDs, and bad
+statuses are rejected; factual findings require citations,
+`conflicting` requires ≥2, each conflict ≥2 positions):
+
+```json
+{"title": "...", "question": "...",
+ "findings": [{"id": "F1", "statement": "...", "status": "supported",
+               "citations": [{"doc": "<id-or-name>", "page": 2, "quote": "verbatim"}]}],
+ "conflicts": [{"topic": "...", "positions": [
+   {"doc": "...", "page": 1, "quote": "...", "claim": "..."}]}],
+ "gaps": ["what was not found"]}
+```
+
+Behaviour: structural problems → exit 2 `INVALID_ARGUMENT` (detected
+before the workspace is opened). Any citation failing strict
+verification → exit 3 `CITATION_UNVERIFIED` with the rendered report
+in `data` showing per-citation status — unless `--allow-unverified`
+renders it anyway with unverified claims visibly marked. `--out`
+writes the rendered report only on acceptance, confined to the
+current directory or the workspace, refusing to overwrite without
+`--force`.
+
+```bash
+docint --workspace ./.docint report --input report.json --format md --out report.md
+```
+
 ## Evaluation
 
 `eval/evaluate_search.py` builds a deterministic 3-document corpus,
@@ -216,12 +252,14 @@ the lexical limit), negative abstention 3/4 (the "colour" trap
 grades `partial` with the unmatched term named). Read these as
 lexical-retrieval numbers, not answer correctness.
 
-`eval/evaluate_compare_verify.py` scores the M2 compare/verify cases
-(`eval/verify_cases.json`, `eval/compare_cases.json`): verification
-status accuracy 7/7 and comparison-status accuracy 4/4 on the
-designed synthetic cases (exact, normalized, wrong-page,
+`eval/evaluate_compare_verify.py` scores the M2 compare/verify/report
+cases (`eval/verify_cases.json`, `eval/compare_cases.json`,
+`eval/report_cases.json`): verification status accuracy 7/7,
+comparison-status accuracy 4/4, and report accept/reject accuracy 4/4
+on the designed synthetic cases (exact, normalized, wrong-page,
 altered-amount, fabricated, wrong-document, unknown-document;
-differing/insufficient/no-shared-facts comparisons).
+differing/insufficient/no-shared-facts comparisons; valid,
+fabricated-citation, wrong-page-citation and missing-citation reports).
 
 ## Examples (session)
 

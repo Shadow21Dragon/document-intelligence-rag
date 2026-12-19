@@ -1,0 +1,6 @@
+[
+  {"id": "valid-supported", "expected_outcome": "accepted", "report": {"title": "Liability check", "question": "Is liability capped?", "findings": [{"id": "F1", "statement": "Liability is capped at USD 100,000 in contract A.", "status": "supported", "citations": [{"doc": "contract-a.pdf", "page": 2, "quote": "Liability is capped at USD 100,000."}]}], "conflicts": [], "gaps": []}},
+  {"id": "fabricated-citation", "expected_outcome": "rejected_unverified", "report": {"title": "Fabricated", "findings": [{"id": "F1", "statement": "The supplier must deliver a purple elephant.", "status": "supported", "citations": [{"doc": "contract-a.pdf", "page": 1, "quote": "The supplier shall deliver a purple elephant by bicycle."}]}], "conflicts": [], "gaps": []}},
+  {"id": "wrong-page-citation", "expected_outcome": "rejected_unverified", "report": {"title": "Wrong page", "findings": [{"id": "F1", "statement": "Liability cap applies.", "status": "supported", "citations": [{"doc": "contract-a.pdf", "page": 1, "quote": "Liability is capped at USD 100,000."}]}], "conflicts": [], "gaps": []}},
+  {"id": "missing-citation", "expected_outcome": "rejected_invalid", "report": {"title": "Missing reference", "findings": [{"id": "F1", "statement": "Payment terms are net 45 days.", "status": "supported", "citations": []}], "conflicts": [], "gaps": []}}
+]

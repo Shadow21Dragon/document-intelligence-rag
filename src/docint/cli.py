@@ -1,5 +1,5 @@
 """Stateless JSON CLI (M1 step 4, M2): doctor / ingest / list /
-remove / purge / search / passage / compare / verify.
+remove / purge / search / passage / compare / verify / report.
 
 Contract
 --------
@@ -28,11 +28,13 @@ import argparse
 import json
 import sys
 import time
+from pathlib import Path
 
 from .compare import compare_documents
 from .doctor import run_doctor
 from .errors import DocintError, ErrorCode
 from .ingest import ingest_paths
+from .report import build_report, validate_report_structure
 from .safety import (
     Limits,
     resolve_input_file,
@@ -45,7 +47,18 @@ from .store import Workspace
 from .verify import verify_citations
 
 SCHEMA = "docint/1"
-COMMANDS = ("doctor", "ingest", "list", "remove", "purge", "search", "passage", "compare", "verify")
+COMMANDS = (
+    "doctor",
+    "ingest",
+    "list",
+    "remove",
+    "purge",
+    "search",
+    "passage",
+    "compare",
+    "verify",
+    "report",
+)
 _VERIFY_INPUT_MAX_BYTES = 5 * 1024 * 1024
 
 
@@ -157,6 +170,23 @@ def _build_parser() -> argparse.ArgumentParser:
         required=True,
         metavar="FILE",
         help='JSON file: {"claims": [{"doc": id-or-name, "page": N, "quote": "..."}]}',
+    )
+
+    report = add("report", help="validate, re-verify and render an agent-authored report")
+    report.add_argument(
+        "--input", required=True, metavar="FILE", help="report JSON file (see docs/CLI.md)"
+    )
+    report.add_argument("--format", choices=("json", "md"), default="json")
+    report.add_argument(
+        "--out",
+        metavar="FILE",
+        help="also write the rendered report to FILE (cwd/workspace only)",
+    )
+    report.add_argument("--force", action="store_true", help="overwrite --out file if it exists")
+    report.add_argument(
+        "--allow-unverified",
+        action="store_true",
+        help="render even when citations fail verification (visibly marked)",
     )
     return parser
 
@@ -295,21 +325,26 @@ def _cmd_compare(args):
     return 0, data, None, True
 
 
-def _cmd_verify(args):
-    # Parse and shape-check the input file BEFORE opening the workspace,
-    # so malformed JSON has no side effects.
-    resolved = resolve_input_file(args.input)
+def _load_json_file(raw_path, *, what: str):
+    """Resolve + read + JSON-parse a local input file (no workspace access)."""
+    resolved = resolve_input_file(raw_path)
     raw = resolved.read_bytes()
     if len(raw) > _VERIFY_INPUT_MAX_BYTES:
-        raise DocintError(ErrorCode.INVALID_ARGUMENT, "verify input file exceeds the 5 MB limit.")
+        raise DocintError(ErrorCode.INVALID_ARGUMENT, f"{what} input file exceeds the 5 MB limit.")
     try:
-        payload = json.loads(raw.decode("utf-8"))
+        return json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
         raise DocintError(
             ErrorCode.INVALID_ARGUMENT,
-            "verify input is not valid JSON.",
-            hint='Expected {"claims": [...]}.',
+            f"{what} input is not valid JSON.",
+            hint="See docs/CLI.md for the expected schema.",
         ) from None
+
+
+def _cmd_verify(args):
+    # Parse and shape-check the input file BEFORE opening the workspace,
+    # so malformed JSON has no side effects.
+    payload = _load_json_file(args.input, what="verify")
     if isinstance(payload, dict) and "claims" in payload:
         claims = payload["claims"]
     elif isinstance(payload, list):
@@ -332,6 +367,70 @@ def _cmd_verify(args):
     return 3, data, error, False
 
 
+def _resolve_out_path(args, workspace_root: Path) -> Path | None:
+    """Confine --out to the cwd or the workspace; refuse silent overwrites."""
+    if not args.out:
+        return None
+    candidate = Path(args.out).expanduser()
+    if not candidate.is_absolute():
+        candidate = Path.cwd() / candidate
+    candidate = candidate.resolve()
+    allowed_roots = [Path.cwd().resolve(), workspace_root.resolve()]
+    if not any(candidate == root or candidate.is_relative_to(root) for root in allowed_roots):
+        raise DocintError(
+            ErrorCode.UNSAFE_PATH,
+            "Output path must be inside the current directory or the workspace.",
+        )
+    if candidate.is_dir():
+        raise DocintError(ErrorCode.INVALID_ARGUMENT, "Output path is a directory.")
+    if candidate.exists() and not args.force:
+        raise DocintError(
+            ErrorCode.INVALID_ARGUMENT, "Output file already exists (use --force to overwrite)."
+        )
+    if not candidate.parent.exists():
+        raise DocintError(ErrorCode.INVALID_ARGUMENT, "Output directory does not exist.")
+    return candidate
+
+
+def _cmd_report(args):
+    # Structural validation and --out confinement happen BEFORE opening
+    # the workspace, so malformed reports have no side effects.
+    payload = _load_json_file(args.input, what="report")
+    normalised = validate_report_structure(payload)
+    workspace_root = resolve_workspace(args.workspace)
+    out_path = _resolve_out_path(args, workspace_root)
+
+    with Workspace.open(workspace_root) as ws:
+        built = build_report(ws, normalised)
+    report_data = built["report"]
+    markdown = built["markdown"]
+    summary = report_data["summary"]
+    data = {**report_data, "format": args.format, "markdown": markdown}
+
+    accepted = summary["all_verified"] or args.allow_unverified
+    if not accepted:
+        error = {
+            "code": "CITATION_UNVERIFIED",
+            "message": (
+                f"{summary['citations_unverified']} of {summary['citations_total']} "
+                "citation(s) unverified; report rejected "
+                "(pass --allow-unverified to render with unverified claims marked)."
+            ),
+            "retryable": False,
+        }
+        return 3, data, error, False
+
+    if out_path is not None:
+        content = (
+            markdown
+            if args.format == "md"
+            else json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+        )
+        out_path.write_text(content, encoding="utf-8")
+        data["written_to"] = str(out_path)
+    return 0, data, None, True
+
+
 _HANDLERS = {
     "doctor": _cmd_doctor,
     "ingest": _cmd_ingest,
@@ -342,6 +441,7 @@ _HANDLERS = {
     "passage": _cmd_passage,
     "compare": _cmd_compare,
     "verify": _cmd_verify,
+    "report": _cmd_report,
 }
 
 

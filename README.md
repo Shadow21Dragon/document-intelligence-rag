@@ -6,7 +6,7 @@
 > SQLite FTS5 lexical index, and verifiable citations. The agent
 > distribution depends only on `pypdf`. See [`docs/CLI.md`](docs/CLI.md)
 > for installation and command examples (`doctor`, `ingest`, `list`,
-> `remove`, `purge`, `search`, `passage`, `compare`, `verify`). The original FastAPI implementation below is
+> `remove`, `purge`, `search`, `passage`, `compare`, `verify`, `report`). The original FastAPI implementation below is
 > preserved unchanged on `main` and the annotated tag `v1.0.0-portfolio`,
 > and its test suite still runs on this branch via `pip install -e ".[dev]"`.
 
