@@ -39,6 +39,11 @@ class Limits:
     max_file_bytes: int = 50 * 1024 * 1024
     max_pages: int = 2000
     extract_timeout_s: float = 30.0
+    # POSIX child-process address-space cap (RLIMIT_AS) for extraction.
+    # Windows has no rlimit equivalent; there the byte/page caps enforced
+    # before and inside the worker are the mitigation (see extract.py).
+    extract_memory_limit_bytes: int = 1024 * 1024 * 1024
+    min_page_chars: int = 20
     header_window_bytes: int = 1024
     max_path_chars: int = 4096
 
